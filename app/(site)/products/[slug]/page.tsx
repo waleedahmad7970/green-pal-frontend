@@ -8,6 +8,8 @@ import { useEffect, useState } from "react";
 import { useAdminAuth } from "@/lib/admin/auth";
 import { useRouter, usePathname } from "next/navigation";
 import { useUserInquiryStore } from "@/lib/site/useUserInquiryStore";
+import { useCartStore } from "@/lib/site/useCartStore";
+import toast from "react-hot-toast";
 
 export default function ProductDetailPage() {
   const params = useParams();
@@ -19,9 +21,13 @@ export default function ProductDetailPage() {
   const router = useRouter();
   const pathname = usePathname();
   const { isAuthed } = useAdminAuth();
-  const { createInquiry, isLoading: submittingInquiry } = useUserInquiryStore();
+  const { createInquiry } = useUserInquiryStore();
+  // The store does not flag "sending" for a new inquiry, so track it here
+  const [submittingInquiry, setSubmittingInquiry] = useState(false);
   const [inquiryText, setInquiryText] = useState("");
   const [showInquiryForm, setShowInquiryForm] = useState(false);
+  const addToCart = useCartStore((s) => s.addItem);
+  const [qty, setQty] = useState(1);
 
   // Fetch real products from backend and find the matching model
   useEffect(() => {
@@ -180,20 +186,81 @@ export default function ProductDetailPage() {
                 ))}
               </div>
 
+              {/* Buy online: only for products that have a price */}
+              {Number(product.price) > 0 && (
+                <div className="mt-8 border line-rule bg-card rounded-3xl p-5">
+                  <div className="flex items-baseline justify-between mb-4">
+                    <span className="font-body text-sm text-muted">Price per unit</span>
+                    <span className="font-display font-extrabold text-2xl text-[rgb(var(--fg))]">
+                      ${Number(product.price).toLocaleString("en-CA", { minimumFractionDigits: 2 })} CAD
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <div className="inline-flex items-center border line-rule rounded-full shrink-0">
+                      <button
+                        type="button"
+                        aria-label="Decrease quantity"
+                        onClick={() => setQty((q) => Math.max(1, q - 1))}
+                        className="w-10 h-11 flex items-center justify-center text-lg hover:text-[#02d683]"
+                      >
+                        −
+                      </button>
+                      <span className="w-8 text-center font-body text-sm">{qty}</span>
+                      <button
+                        type="button"
+                        aria-label="Increase quantity"
+                        onClick={() => setQty((q) => Math.min(100, q + 1))}
+                        className="w-10 h-11 flex items-center justify-center text-lg hover:text-[#02d683]"
+                      >
+                        +
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        addToCart(
+                          {
+                            productId: product._id as string,
+                            model: product.model,
+                            name: product.productName,
+                            image: product.image,
+                            price: Number(product.price),
+                          },
+                          qty,
+                        );
+                        toast.success(`${product.model} added to cart`);
+                        setQty(1);
+                      }}
+                      className="flex-1 inline-flex items-center justify-center px-6 py-3 rounded-full bg-[#02d683] font-display font-bold text-ink hover:scale-[1.02] transition-transform shadow-md cursor-pointer"
+                    >
+                      Add to cart
+                    </button>
+                  </div>
+                  <Link
+                    href="/cart"
+                    className="block text-center font-body text-sm text-muted hover:text-[#02d683] mt-3"
+                  >
+                    View cart
+                  </Link>
+                </div>
+              )}
+
               {/* Inquiry Form / Button */}
               {!showInquiryForm ? (
-                <button
-                  onClick={() => {
-                    if (!isAuthed) {
-                      router.push(`/login?redirect=${pathname}`);
-                      return;
-                    }
-                    setShowInquiryForm(true);
-                  }}
-                  className="w-full inline-flex items-center justify-center px-8 py-5 rounded-full bg-[#02d683] font-display font-bold text-lg hover:scale-[1.02] transition-transform duration-300 mt-8 shadow-md text-ink cursor-pointer touch-manipulation [-webkit-tap-highlight-color:transparent]"
-                >
-                  Inquire for order
-                </button>
+                // "Inquire for order" button hidden for now (commented out). Restore the block below to bring it back.
+                // <button
+                //   onClick={() => {
+                //     if (!isAuthed) {
+                //       router.push(`/login?redirect=${pathname}`);
+                //       return;
+                //     }
+                //     setShowInquiryForm(true);
+                //   }}
+                //   className="w-full inline-flex items-center justify-center px-8 py-5 rounded-full bg-[#02d683] font-display font-bold text-lg hover:scale-[1.02] transition-transform duration-300 mt-8 shadow-md text-ink cursor-pointer touch-manipulation [-webkit-tap-highlight-color:transparent]"
+                // >
+                //   Inquire for order
+                // </button>
+                null
               ) : (
                 <div className="mt-8 space-y-4">
                   <textarea
@@ -213,15 +280,32 @@ export default function ProductDetailPage() {
                     </button>
                     <button
                       onClick={async () => {
-                        if (!inquiryText.trim()) return;
-                        await createInquiry(product?._id as string, inquiryText);
-                        setShowInquiryForm(false);
-                        setInquiryText("");
+                        if (!inquiryText.trim() || submittingInquiry) return;
+                        setSubmittingInquiry(true);
+                        try {
+                          await createInquiry(product?._id as string, inquiryText);
+                          setShowInquiryForm(false);
+                          setInquiryText("");
+                        } catch {
+                          // the store already showed an error toast; keep the form open so the text is not lost
+                        } finally {
+                          setSubmittingInquiry(false);
+                        }
                       }}
                       disabled={submittingInquiry || !inquiryText.trim()}
-                      className="flex-1 py-4 rounded-full bg-[#02d683] text-ink font-display font-bold hover:scale-[1.02] transition-transform disabled:opacity-50 disabled:cursor-not-allowed shadow-md"
+                      className="flex-1 py-4 rounded-full bg-[#02d683] text-ink font-display font-bold hover:scale-[1.02] transition-transform disabled:opacity-50 disabled:cursor-not-allowed shadow-md inline-flex items-center justify-center gap-2"
                     >
-                      {submittingInquiry ? "Sending..." : "Submit Inquiry"}
+                      {submittingInquiry ? (
+                        <>
+                          <svg className="animate-spin h-5 w-5 text-ink" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+                          </svg>
+                          Sending...
+                        </>
+                      ) : (
+                        "Submit Inquiry"
+                      )}
                     </button>
                   </div>
                 </div>

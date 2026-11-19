@@ -13,6 +13,8 @@ import lightGreen from "@/public/icons/lightGreen.svg";
 import Image from "next/image";
 import { lightLogo, logo, whiteLogo } from "@/public/icons";
 import { useAdminAuth } from "@/lib/admin/auth";
+import { useCartStore } from "@/lib/site/useCartStore";
+import { clearCartLocalOnly } from "@/lib/site/cartSync";
 
 const sectionLinks = [
   { label: "Elegance", href: "/#elegance" },
@@ -37,6 +39,7 @@ const pageLinks = [
 // Links shown inside the user popup
 const accountLinks = [
   { label: "My Profile", href: "/profile" },
+  { label: "My Orders", href: "/orders" },
   { label: "My Inquiries", href: "/inquiries" },
 ];
 
@@ -56,10 +59,22 @@ const UserIcon = () => (
   </svg>
 );
 
+const CartIcon = () => (
+  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+    <path
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 00-16.536-1.84M7.5 14.25L5.106 5.272M6 20.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm12.75 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0z"
+    />
+  </svg>
+);
+
 export default function Header() {
   const { theme, toggleTheme } = useThemeStore();
   const { menuOpen, setMenuOpen } = useNavStore();
   const { isAuthed, user, logout } = useAdminAuth();
+  const cartItems = useCartStore((s) => s.items);
+  const cartQty = cartItems.reduce((n, i) => n + i.quantity, 0);
   const [scrolled, setScrolled] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -120,6 +135,8 @@ export default function Header() {
     setUserMenuOpen(false);
     setMenuOpen(false);
     await logout?.();
+    // Keep the saved cart on the server, but do not leave it in this browser (shared computers)
+    clearCartLocalOnly();
     router.push("/");
   };
 
@@ -169,6 +186,20 @@ export default function Header() {
             className="hidden lg:flex items-center justify-center px-5 py-2 text-sm font-medium rounded-full bg-black text-white dark:bg-white dark:text-black hover:opacity-80 transition-opacity duration-300"
           >
             Talk to Sales
+          </Link>
+
+          {/* ---------- CART ---------- */}
+          <Link
+            href="/cart"
+            aria-label={mounted && cartQty > 0 ? `Cart, ${cartQty} items` : "Cart"}
+            className="relative w-9 h-9 rounded-full border line-rule flex items-center justify-center hover:opacity-80 transition-opacity"
+          >
+            <CartIcon />
+            {mounted && cartQty > 0 && (
+              <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#02d683] text-ink text-[10px] font-bold flex items-center justify-center">
+                {cartQty > 99 ? "99+" : cartQty}
+              </span>
+            )}
           </Link>
 
           {/* ---------- USER ICON + POPUP ---------- */}

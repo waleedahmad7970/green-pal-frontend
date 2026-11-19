@@ -2,12 +2,19 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useEffect } from "react";
+import { clearCartAfterPayment } from "@/lib/site/cartSync";
 import { motion } from "framer-motion";
 
 function SuccessContent() {
   const searchParams = useSearchParams();
   const sessionId = searchParams.get("session_id");
+  // Set by the server only on cart payments; plan and inquiry payments share this page
+  const paidFromCart = searchParams.get("type") === "cart";
+
+  useEffect(() => {
+    if (sessionId && paidFromCart) clearCartAfterPayment();
+  }, [sessionId, paidFromCart]);
 
   // Short reference the customer can quote to support (last 8 chars of the Stripe session)
   const reference = sessionId ? sessionId.slice(-8).toUpperCase() : null;
