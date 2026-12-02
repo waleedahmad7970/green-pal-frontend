@@ -9,7 +9,7 @@ import dynamic from "next/dynamic";
 //   Design 1 (Contact Us map, frosted filters):  import("./DeployedLocations")
 //   Design 2 (paper map that unfolds):           import("./DeployedLocationsV2")
 //   Design 3 (same paper map, no unfolding):     import("./DeployedLocationsV3")
-const DeployedLocations = dynamic(() => import("./DeployedLocationsV2"), {
+const DeployedLocations = dynamic(() => import("./DeployedLocations"), {
   ssr: false,
   loading: () => <section id="work" className="min-h-[900px] bg-surface" aria-busy="true" />,
 });

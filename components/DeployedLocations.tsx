@@ -5,6 +5,8 @@ import Image from "next/image";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import {
+  ArrowLeft,
+  ArrowRight,
   ArrowUpRight,
   ChevronDown,
   MapPin,
@@ -103,9 +105,7 @@ export default function DeployedLocations() {
   const [revealed, setRevealed] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [panelOpen, setPanelOpen] = useState(true); // desktop filter panel
-  const [cardSpot, setCardSpot] = useState<Spot | null>(null); // stays while the card slides out
-  const [cardOpen, setCardOpen] = useState(false);
-  const touchY = useRef<number | null>(null);
+  const [anchor, setAnchor] = useState<{ x: number; y: number } | null>(null); // where the card points
 
   const load = () => {
     setState("loading");
@@ -190,25 +190,7 @@ export default function DeployedLocations() {
   const filtersOn = Boolean(query || city || status || type);
   const activeFilters = [city, status, type].filter(Boolean).length;
 
-  // Slide the card in and out (it is kept briefly after closing so it can animate away)
   const activeId = active?.key;
-  useEffect(() => {
-    if (active) {
-      setCardSpot(active);
-      let id2 = 0;
-      const id1 = requestAnimationFrame(() => {
-        id2 = requestAnimationFrame(() => setCardOpen(true));
-      });
-      return () => {
-        cancelAnimationFrame(id1);
-        cancelAnimationFrame(id2);
-      };
-    }
-    setCardOpen(false);
-    const t = window.setTimeout(() => setCardSpot(null), 500);
-    return () => window.clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeId]);
 
   // Move the map so the chosen pin sits clear of the info card
   const flyToSpot = (s: Spot) => {
@@ -216,13 +198,33 @@ export default function DeployedLocations() {
     if (!map) return;
     const zoom = Math.max(map.getZoom(), 11);
     const wide = map.getSize().x >= 768;
-    const shift = wide ? L.point(190, 0) : L.point(0, 140);
+    // the pin sits low so its card has room to open above it
+    const shift = wide ? L.point(0, -(map.getSize().y / 2 - 70)) : L.point(0, -145);
     const target = map.unproject(
       map.project([s.lat, s.lng], zoom).add(shift),
       zoom,
     );
     map.flyTo(target, zoom, { duration: 1 });
   };
+
+  // The card follows its pin while the map moves
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !active) {
+      setAnchor(null);
+      return;
+    }
+    const update = () => {
+      const pt = map.latLngToContainerPoint([active.lat, active.lng]);
+      setAnchor({ x: pt.x, y: pt.y });
+    };
+    update();
+    map.on("move zoom zoomend resize", update);
+    return () => {
+      map.off("move zoom zoomend resize", update);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeId]);
 
   const select = (s: Spot | null) => {
     setActiveKey(s ? s.key : null);
@@ -327,6 +329,13 @@ export default function DeployedLocations() {
       window.removeEventListener("mousedown", onDown);
     };
   }, []);
+
+  // Arrows on the card: step through the locations that match the filters
+  const position = active ? filtered.findIndex((s) => s.key === active.key) : -1;
+  const stepSpot = (dir: 1 | -1) => {
+    if (position < 0 || filtered.length < 2) return;
+    select(filtered[(position + dir + filtered.length) % filtered.length]);
+  };
 
   const clearAll = () => {
     setQuery("");
@@ -701,140 +710,97 @@ export default function DeployedLocations() {
               ))}
             </div>
 
-            {/* Location card */}
-            {cardSpot && (
-              <article
-                aria-label={cardSpot.name}
-                aria-hidden={!cardOpen}
-                className={`absolute inset-x-0 bottom-0 z-[700] flex max-h-[58%] flex-col overflow-hidden rounded-t-3xl border border-b-0 border-signal/20 bg-ink/70 text-sand backdrop-blur-xl shadow-[0_-20px_60px_-15px_rgba(0,0,0,0.65),0_0_50px_-15px_rgba(2,214,131,0.35)] transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] md:inset-x-auto md:bottom-auto md:right-4 md:top-4 md:max-h-[calc(100%-2rem)] md:w-[360px] md:rounded-3xl md:border-b ${
-                  cardOpen
-                    ? "translate-y-0 opacity-100 md:translate-x-0"
-                    : "pointer-events-none translate-y-full opacity-0 md:translate-x-[110%] md:translate-y-0"
-                }`}
+            {/* Location card: opens out of the pin (smaller on phones) */}
+            {anchor && active && (
+              <div
+                data-pin-card
+                className="absolute z-[700] w-[272px] md:w-[340px]"
+                style={{ left: anchor.x, top: anchor.y - 20, transform: "translate(-50%, -100%)" }}
               >
                 <div
-                  className="flex shrink-0 touch-none justify-center pb-1 pt-2.5 md:hidden"
-                  onTouchStart={(e) => (touchY.current = e.touches[0].clientY)}
-                  onTouchEnd={(e) => {
-                    if (
-                      touchY.current !== null &&
-                      e.changedTouches[0].clientY - touchY.current > 50
-                    )
-                      setActiveKey(null);
-                    touchY.current = null;
-                  }}
+                  key={active.key}
+                  className="gp-unfold relative rounded-2xl border border-white/20 bg-ink/45 p-3 text-sand [text-shadow:0_1px_2px_rgba(4,35,26,0.55)] md:p-4 shadow-[0_18px_40px_-12px_rgba(0,0,0,0.6)] backdrop-blur-xl"
                 >
-                  <span className="h-1 w-10 rounded-full bg-white/25" />
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveKey(null)}
-                  aria-label="Close"
-                  className="absolute right-3 top-3 z-10 flex h-10 w-10 md:h-10 md:w-10 items-center justify-center rounded-full border border-white/20 bg-ink/85 text-sand shadow-lg backdrop-blur transition-all duration-300 hover:rotate-90 hover:bg-signal hover:text-ink"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-                <div
-                  key={cardSpot.key}
-                  data-lenis-prevent
-                  className="overflow-y-auto"
-                >
-                  {cardSpot.image && (
-                    <div className="gp-card-img relative aspect-[16/8] md:aspect-[16/10] w-full shrink-0 overflow-hidden bg-ink-soft">
-                      <Image
-                        src={cardSpot.image}
-                        alt={cardSpot.imageAlt || cardSpot.name}
-                        fill
-                        sizes="360px"
-                        className="object-cover"
-                        draggable={false}
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-ink/60 via-ink/10 to-transparent" />
+                  <button
+                    type="button"
+                    onClick={() => setActiveKey(null)}
+                    aria-label="Close"
+                    className="absolute -right-2 -top-2 z-10 flex h-7 w-7 items-center transition-all duration-300 hover:rotate-90 hover:bg-signal hover:text-ink md:h-9 md:w-9 justify-center rounded-full border border-white/25 bg-ink text-sand shadow-lg"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                  <div className="flex gap-2.5 md:gap-3.5">
+                    {active.image && (
+                      <div className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl bg-ink-soft md:h-24 md:w-24">
+                        <Image src={active.image} alt={active.imageAlt || active.name} fill sizes="96px" className="object-cover" draggable={false} />
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1 pr-3">
+                      <span className="inline-flex items-center gap-1.5 font-mono text-[8px] uppercase tracking-[0.18em] text-sand/95 md:text-[10px]">
+                        <span className="h-1.5 w-1.5 rounded-full" style={{ background: STATUS[active.status as StatusKey].color }} />
+                        {STATUS[active.status as StatusKey].label}
+                      </span>
+                      <h3 className="mt-0.5 line-clamp-2 font-display text-[14px] font-bold leading-snug text-sand md:text-[18px]">{active.name}</h3>
+                      {(active.stationName || active.venue || active.city) && (
+                        <p className="mt-0.5 line-clamp-1 font-mono text-[8px] uppercase tracking-[0.14em] text-sand/90 md:text-[10px]">
+                          {[active.stationName, active.venue, active.city].filter(Boolean).join(" · ")}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  {active.address && (
+                    <p className="mt-2.5 flex items-start gap-1.5 text-[11px] leading-snug text-sand/90 md:mt-3.5 md:text-[13px]">
+                      <MapPin className="mt-px h-3.5 w-3.5 shrink-0 text-sand" />
+                      <span className="line-clamp-2">{active.address}</span>
+                    </p>
+                  )}
+                  <p className="mt-1.5 line-clamp-2 text-[11px] leading-snug text-sand/95 md:mt-2 md:line-clamp-3 md:text-[13px] md:leading-relaxed">
+                    {active.websiteCopy?.trim() || DEFAULT_DESCRIPTION}
+                  </p>
+                  <div className="mt-2.5 flex items-center gap-2 md:mt-4">
+                    {active.bays > 0 && (
+                      <span className="flex shrink-0 items-baseline gap-1 rounded-full border border-white/15 px-3 py-1.5">
+                        <b className="font-display text-sm leading-none text-sand">{active.bays}</b>
+                        <span className="font-mono text-[8px] uppercase tracking-[0.14em] text-sand/90">slots</span>
+                      </span>
+                    )}
+                  <a
+                    href={directions(active)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-signal text-[12px] font-semibold text-ink [text-shadow:none] transition-all duration-300 hover:-translate-y-0.5 hover:bg-sand md:h-11 md:text-sm"
+                  >
+                    Get directions <ArrowUpRight className="h-3.5 w-3.5" />
+                  </a>
+                  </div>
+                  {filtered.length > 1 && position >= 0 && (
+                    <div className="mt-2.5 flex items-center justify-between border-t border-white/10 pt-2.5">
+                      <button
+                        type="button"
+                        onClick={() => stepSpot(-1)}
+                        aria-label="Previous location"
+                        className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 transition-all hover:-translate-x-0.5 hover:border-signal hover:text-signal md:h-9 md:w-9"
+                      >
+                        <ArrowLeft className="h-4 w-4" />
+                      </button>
+                      <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-sand/90">
+                        <b className="text-sand">{position + 1}</b> / {filtered.length}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => stepSpot(1)}
+                        aria-label="Next location"
+                        className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 transition-all hover:translate-x-0.5 hover:border-signal hover:text-signal md:h-9 md:w-9"
+                      >
+                        <ArrowRight className="h-4 w-4" />
+                      </button>
                     </div>
                   )}
-                  <div className="gp-stagger relative p-5 pt-4 md:p-6 md:pt-4">
-                    <span
-                      style={step(0)}
-                      className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.2em]"
-                    >
-                      <span className="relative flex h-2 w-2">
-                        <span
-                          className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-70"
-                          style={{
-                            background:
-                              STATUS[cardSpot.status as StatusKey].color,
-                          }}
-                        />
-                        <span
-                          className="relative inline-flex h-2 w-2 rounded-full"
-                          style={{
-                            background:
-                              STATUS[cardSpot.status as StatusKey].color,
-                          }}
-                        />
-                      </span>
-                      {STATUS[cardSpot.status as StatusKey].label}
-                    </span>
-                    <h3
-                      style={step(1)}
-                      className="mt-3 font-display text-xl font-bold leading-tight md:text-2xl tracking-tight text-signal"
-                    >
-                      {cardSpot.name}
-                    </h3>
-                    {(cardSpot.venue ||
-                      cardSpot.city ||
-                      cardSpot.stationName) && (
-                      <p
-                        style={step(2)}
-                        className="mt-1 font-mono text-[11px] uppercase tracking-[0.15em] text-sand/60"
-                      >
-                        {[cardSpot.stationName, cardSpot.venue, cardSpot.city]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </p>
-                    )}
-                    {cardSpot.address && (
-                      <p
-                        style={step(3)}
-                        className="mt-4 flex items-start gap-2.5 text-sm leading-relaxed text-sand/90"
-                      >
-                        <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-signal" />
-                        {cardSpot.address}
-                      </p>
-                    )}
-                    <p
-                      style={step(4)}
-                      className="mt-3 text-sm leading-relaxed text-sand/60"
-                    >
-                      {cardSpot.websiteCopy?.trim() || DEFAULT_DESCRIPTION}
-                    </p>
-                    {cardSpot.bays > 0 && (
-                      <p
-                        style={step(5)}
-                        className="mt-4 flex items-baseline gap-2 border-t border-white/10 pt-4"
-                      >
-                        <span className="font-display text-2xl font-bold text-signal">
-                          {cardSpot.bays}
-                        </span>
-                        <span className="font-mono text-[11px] uppercase tracking-[0.15em] text-sand/60">
-                          charging slots
-                        </span>
-                      </p>
-                    )}
-                    <a
-                      href={directions(cardSpot)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={step(6)}
-                      className="group mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-signal px-5 py-3.5 text-sm font-semibold text-ink transition-all duration-300 hover:-translate-y-0.5 hover:bg-sand hover:shadow-[0_12px_30px_-10px_rgba(2,214,131,0.8)]"
-                    >
-                      Get directions
-                      <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-                    </a>
-                  </div>
+                  <span aria-hidden="true" className="absolute -bottom-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-b border-r border-white/20 bg-ink/45 backdrop-blur-xl" />
                 </div>
-              </article>
+              </div>
             )}
+
           </div>
         </div>
       </div>
