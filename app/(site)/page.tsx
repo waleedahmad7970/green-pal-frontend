@@ -13,7 +13,7 @@ import WhyGreenpal from "@/components/WhyGreenpal";
 import FAQAndCTA from "@/components/FAQAndCTA";
 import ForVenues from "@/components/ForVenues";
 import GreenpalNetwork from "@/components/GreenpalNetwork";
-import Work from "@/components/Work";
+import DeployedLocations from "@/components/DeployedLocationsSection";
 
 export const metadata: Metadata = {
   // 'absolute' bypasses the root template so title doesn't become "... | Greenpal | Greenpal"
@@ -55,7 +55,7 @@ export default function Home() {
     <>
       <Hero />
       <HowItWorks />
-      <Work />
+      <DeployedLocations />
       <MarqueeTicker />
       {/* <PortalTransition /> */}
       <ChargingStations />
