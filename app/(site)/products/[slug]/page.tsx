@@ -229,12 +229,12 @@ export default function ProductDetailPage() {
             </div>
 
             {/* Delivery Information Summary Box */}
-            <div className="border line-rule bg-card rounded-3xl p-6 space-y-3 shadow-sm">
+            {/* <div className="border line-rule bg-card rounded-3xl p-6 space-y-3 shadow-sm">
               <h3 className="font-display font-bold text-base text-[rgb(var(--fg))]">Wholesale Shipping & Logistics</h3>
               <p className="font-body text-xs text-muted leading-relaxed">
                 Hardware pricing is determined by volume tiers. Minimum order quantities apply for custom ambient light logo manufacturing. All units ship fully certified (CE/FCC/RoHS) in standard 50-piece master cartons.
               </p>
-            </div>
+            </div> */}
 
           </div>
 
