@@ -15,6 +15,7 @@ import {
   AdminModal,
   FormField,
   inputClass,
+  StatCard,
 } from "@/components/admin/ui";
 import { useOrderStore } from "@/lib/admin/slices/useOrderStore";
 
@@ -90,12 +91,30 @@ export default function AdminOrdersPage() {
   );
   const { sorted: sortedOrders, sort, toggle } = useTableSort(filteredOrders, orderSort);
 
+  // Summary cards; they follow the "Show" filter
+  const cad = (n: number) => `$${n.toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const paid = filteredOrders.filter((o) => o.isPaid && o.status !== "cancelled");
+  const paidTotal = paid.reduce((sum, o) => sum + (Number(o.total) || 0), 0);
+  const unpaidCount = filteredOrders.filter((o) => !o.isPaid && o.status !== "cancelled").length;
+  const openCount = filteredOrders.filter((o) => o.status === "pending" || o.status === "processing").length;
+  const doneCount = filteredOrders.filter((o) => o.status === "completed").length;
+  const cancelledCount = filteredOrders.filter((o) => o.status === "cancelled").length;
+
   return (
     <div>
       <PageHeader
         title="Orders"
         description="Every rental, charging session, and utility device order."
       />
+
+      {!(loading && orders.length === 0) && (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+          <StatCard label="All orders" value={String(filteredOrders.length)} delta={`${paid.length} paid`} />
+          <StatCard label="Paid revenue (CAD)" value={cad(paidTotal)} delta={unpaidCount ? `${unpaidCount} unpaid` : undefined} />
+          <StatCard label="Pending / processing" value={String(openCount)} />
+          <StatCard label="Completed" value={String(doneCount)} delta={cancelledCount ? `${cancelledCount} cancelled` : undefined} />
+        </div>
+      )}
 
       {/* Type filter */}
       <div className="flex items-center gap-3 mb-4">

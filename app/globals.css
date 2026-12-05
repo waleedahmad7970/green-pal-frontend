@@ -140,3 +140,265 @@ textarea:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .gp-marquee-track { animation: none; }
 }
+
+/* EV products page: cards rise in softly */
+@keyframes ev-card-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+.ev-card { animation: ev-card-in 0.45s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .ev-card { animation: none; }
+}
+
+/* EV product details popup: soft fade in */
+@keyframes ev-sheet-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.ev-sheet { animation: ev-sheet-in 0.25s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .ev-sheet { animation: none; }
+}
+
+/* Loading placeholder: a soft grey block with a light band moving across it */
+@keyframes ev-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+.ev-skeleton {
+  display: block;
+  background-color: rgb(var(--fg) / 0.08);
+  background-image: linear-gradient(100deg, transparent 30%, rgb(var(--fg) / 0.07) 50%, transparent 70%);
+  background-size: 200% 100%;
+  animation: ev-shimmer 1.4s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ev-skeleton { animation: none; }
+}
+
+/* EV hero banner: text steps in one line after another */
+@keyframes ev-hero-step-in {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+.ev-hero-in .ev-hero-step { animation: ev-hero-step-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ev-hero-in .ev-hero-step:nth-child(2) { animation-delay: 0.08s; }
+.ev-hero-in .ev-hero-step:nth-child(3) { animation-delay: 0.16s; }
+.ev-hero-in .ev-hero-step:nth-child(4) { animation-delay: 0.24s; }
+.ev-hero-in .ev-hero-step:nth-child(5) { animation-delay: 0.32s; }
+
+/* banner drawings: gentle float, pulsing light, energy flowing along cables */
+@keyframes ev-art-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+@keyframes ev-art-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+@keyframes ev-art-flow {
+  to { stroke-dashoffset: -56; }
+}
+.ev-art-float { animation: ev-art-float 6s ease-in-out infinite; }
+.ev-art-pulse { animation: ev-art-pulse 2.4s ease-in-out infinite; }
+.ev-art-flow { stroke-dasharray: 6 22; animation: ev-art-flow 1.4s linear infinite; }
+
+/* sections rise in when scrolled into view */
+.ev-reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.22, 1, 0.36, 1); }
+.ev-reveal.is-in { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ev-hero-in .ev-hero-step,
+  .ev-art-float, .ev-art-pulse, .ev-art-flow { animation: none; }
+  .ev-reveal { opacity: 1; transform: none; transition: none; }
+}
+
+/* EV page, premium look: light panel background and ink grid */
+.ev-light-panel {
+  background:
+    radial-gradient(ellipse at 85% 15%, rgb(2 214 131 / 0.28), transparent 55%),
+    linear-gradient(135deg, #F6F3EC, #ECE7DA);
+}
+.ev-grid-ink {
+  background-image:
+    linear-gradient(to right, rgb(4 35 26 / 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(4 35 26 / 0.05) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse at 70% 40%, black, transparent 70%);
+  -webkit-mask-image: radial-gradient(ellipse at 70% 40%, black, transparent 70%);
+}
+.font-hero { font-family: var(--font-hero), var(--font-rethink), sans-serif; }
+
+/* light sweep across a button on hover */
+.ev-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.22) 50%, transparent 70%);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+.ev-shine:hover::after { transform: translateX(120%); transition: transform 0.9s ease; }
+
+/* list items rise in one after another (animation, so hover lifts still work afterwards) */
+@keyframes ev-rise {
+  from { opacity: 0; translate: 0 28px; }
+  to { opacity: 1; translate: none; }
+}
+.ev-stagger > *, .ev-head > div > * { opacity: 0; }
+.ev-stagger.is-in > *, .ev-head.is-in > div > * { animation: ev-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.ev-stagger.is-in > :nth-child(2), .ev-head.is-in > div > :nth-child(2) { animation-delay: 0.1s; }
+.ev-stagger.is-in > :nth-child(3), .ev-head.is-in > div > :nth-child(3) { animation-delay: 0.2s; }
+.ev-stagger.is-in > :nth-child(4) { animation-delay: 0.3s; }
+.ev-stagger.is-in > :nth-child(5) { animation-delay: 0.4s; }
+.ev-stagger.is-in > :nth-child(6) { animation-delay: 0.5s; }
+
+/* the highlighted process card: green glow and a ring pulsing out of the icon */
+.ev-glow { box-shadow: 0 0 0 6px rgb(2 214 131 / 0.12), 0 0 70px rgb(2 214 131 / 0.45), 0 25px 50px -12px rgb(0 0 0 / 0.3); }
+@keyframes ev-ring {
+  from { transform: scale(0.9); opacity: 0.9; }
+  to { transform: scale(1.45); opacity: 0; }
+}
+.ev-ring { animation: ev-ring 1.6s ease-out infinite; }
+
+/* big faded word in the dark section drifts slowly */
+@keyframes ev-drift {
+  0%, 100% { translate: 0 0; }
+  50% { translate: -4% 0; }
+}
+.ev-drift { animation: ev-drift 22s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ev-ring, .ev-drift { animation: none; }
+  .ev-shine::after { display: none; }
+  .ev-stagger > *, .ev-head > div > * { opacity: 1; animation: none !important; }
+}
+
+/* the car and charger picture slides in from the left when the page opens */
+@keyframes ev-pulse-drive {
+  from { opacity: 0; transform: translateX(-60px); }
+  to { opacity: 1; transform: none; }
+}
+.ev-pulse-drive { animation: ev-pulse-drive 1.1s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .ev-pulse-drive { animation: none; }
+}
+
+/* Admin: a long table scrolls inside its own box, so the page stays within the screen.
+   Works for every admin table: any box that directly holds a table. The header row stays on top. */
+.admin-main :is(div, section):has(> table) {
+  max-height: max(320px, calc(100dvh - 200px));
+  overflow: auto;
+  overscroll-behavior: contain;
+  /* still scrolls with the wheel, touch and keys, but no scrollbar is drawn */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.admin-main :is(div, section):has(> table)::-webkit-scrollbar {
+  display: none;
+}
+.admin-main :is(div, section):has(> table) > table > thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background-color: #121e18; /* solid, so rows do not show through while scrolling */
+  box-shadow: inset 0 -1px 0 rgb(246 243 236 / 0.1);
+}
+
+/* Deployed and running: animated pins, card and reveal (map itself is unchanged) */
+.gp-leaf-pin { background: none; border: 0; }
+.gp-dot { position: relative; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; }
+.gp-dot-ring {
+  position: absolute; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--c); opacity: 0;
+  animation: gp-pulse 2.6s ease-out infinite; animation-delay: var(--d, 0s);
+}
+.gp-dot-core {
+  position: relative; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--c); border: 3px solid #fff;
+  box-shadow: 0 0 0 0 var(--c), 0 1px 5px rgba(0, 0, 0, 0.5);
+  animation: gp-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both; animation-delay: var(--d, 0s);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.leaflet-marker-icon:hover .gp-dot-core { transform: scale(1.25); box-shadow: 0 0 14px 3px var(--c), 0 1px 5px rgba(0, 0, 0, 0.5); }
+.gp-dot.is-active .gp-dot-core { transform: scale(1.45); box-shadow: 0 0 18px 5px var(--c), 0 1px 5px rgba(0, 0, 0, 0.5); }
+.gp-dot.is-active .gp-dot-ring { animation-duration: 1.6s; }
+@keyframes gp-pulse { 0% { transform: scale(1); opacity: 0.55; } 70%, 100% { transform: scale(2.8); opacity: 0; } }
+@keyframes gp-pop { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+@keyframes gp-card-in { from { opacity: 0; transform: translateX(28px) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes gp-card-up { from { opacity: 0; transform: translateY(28px) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes gp-fade-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.gp-card-in { animation: gp-card-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (min-width: 768px) { .gp-card-in { animation-name: gp-card-in; } }
+.gp-stagger > * { animation: gp-fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--i, 0) * 70ms + 120ms); }
+.gp-card-img img { transition: transform 1.2s ease; animation: gp-kenburns 8s ease-out both; }
+@keyframes gp-kenburns { from { transform: scale(1.12); } to { transform: scale(1); } }
+
+.gp-reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1), transform 0.8s cubic-bezier(0.22, 1, 0.36, 1); }
+.gp-reveal.is-in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .gp-dot-ring, .gp-dot-core, .gp-card-in, .gp-stagger > *, .gp-card-img img { animation: none; }
+  .gp-reveal { opacity: 1; transform: none; transition: none; }
+}
+@keyframes gp-fade { from { opacity: 0; } to { opacity: 1; } }
+.gp-empty { animation: gp-fade 0.4s ease both; }
+
+/* Design 2: pin name tooltips */
+.leaflet-tooltip.gp-tip {
+  background: rgba(4, 35, 26, 0.94);
+  border: 1px solid rgba(2, 214, 131, 0.4);
+  color: #f6f3ec;
+  font: 600 12px var(--font-geist-sans), sans-serif;
+  padding: 6px 12px;
+  border-radius: 999px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+}
+.leaflet-tooltip-top.gp-tip::before { border-top-color: rgba(4, 35, 26, 0.94); }
+
+/* Design 2: folded paper map */
+.gp-paper-map.leaflet-container { background: #f6f3ec; font-family: inherit; }
+.gp-pin2 { position: relative; width: 30px; height: 38px; }
+.gp-pin2 svg {
+  position: relative; display: block; overflow: visible;
+  filter: drop-shadow(0 4px 4px rgba(4, 35, 26, 0.45));
+  transform-origin: 50% 100%;
+  animation: gp-pin-drop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both; animation-delay: var(--d, 0s);
+  transition: transform 0.25s ease;
+}
+.gp-pin2 path { fill: #04231a; stroke: #fff; stroke-width: 2; transition: fill 0.25s ease; }
+.gp-pin2 circle { fill: var(--c); transition: fill 0.25s ease; }
+.gp-pin2-ring {
+  position: absolute; left: 50%; bottom: -6px; width: 14px; height: 14px; margin-left: -7px;
+  border-radius: 50%; background: var(--c); opacity: 0;
+  animation: gp-pulse 2.6s ease-out infinite; animation-delay: calc(var(--d, 0s) + 0.7s);
+}
+.leaflet-marker-icon:hover .gp-pin2 svg { transform: scale(1.18); }
+.gp-pin2.is-active svg { transform: scale(1.3); }
+.gp-pin2.is-active path { fill: #02d683; stroke: #04231a; stroke-width: 2.5; }
+.gp-pin2.is-active circle { fill: #04231a; }
+@keyframes gp-pin-drop { from { transform: translateY(-46px) scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
+
+.gp-region { pointer-events: none; }
+.gp-region span {
+  position: absolute; transform: translate(-50%, -50%); white-space: nowrap;
+  font: 600 9px var(--font-geist-sans), sans-serif; letter-spacing: 0.18em; text-transform: uppercase;
+  color: rgba(4, 35, 26, 0.5); opacity: 0; transition: opacity 0.4s ease;
+}
+.gp-z-names .gp-region span { opacity: 1; }
+
+.gp-paper-popup .leaflet-popup-content-wrapper { background: transparent; box-shadow: none; padding: 0; border-radius: 0; }
+.gp-paper-popup .leaflet-popup-content { margin: 0; width: 300px !important; font: inherit; line-height: inherit; }
+.gp-paper-popup .leaflet-popup-content p { margin: 0; }
+.gp-paper-popup .leaflet-popup-tip { background: #fffdf6; box-shadow: none; }
+.gp-unfold { transform-origin: 50% 100%; animation: gp-unfold 0.65s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes gp-unfold {
+  from { opacity: 0; transform: perspective(700px) rotateX(-80deg) scale(0.55); }
+  55% { opacity: 1; }
+  to { opacity: 1; transform: perspective(700px) rotateX(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gp-pin2 svg, .gp-pin2-ring, .gp-unfold { animation: none; }
+}
+.gp-paper-map .leaflet-bottom { margin-bottom: 14px; }

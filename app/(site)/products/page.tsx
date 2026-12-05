@@ -296,7 +296,8 @@ export default function ProductsPage() {
       try {
         setIsLoading(true);
         const data = await fetchProducts();
-        setAllProducts(data);
+        // EV products have their own page (/ev-products)
+        setAllProducts(data.filter((p: any) => p.productLine !== "ev"));
       } catch (err: any) {
         console.error("Failed to fetch products:", err);
         setError(

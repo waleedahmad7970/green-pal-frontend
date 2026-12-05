@@ -105,7 +105,7 @@ export default function ForVenues() {
   const marqueeItems = [...venues, ...venues, ...venues];
 
   return (
-    <section className="bg-surface transition-colors duration-300 py-10 md:py-32 border-t line-rule overflow-hidden">
+    <section id="for-venues" className="bg-surface transition-colors duration-300 py-10 md:py-32 border-t line-rule overflow-hidden">
       <div className="container-edit flex flex-col items-center text-center max-w-4xl mx-auto px-4">
         {/* Label */}
         <h2 className="font-body text-sm font-bold uppercase tracking-widest text-[#02d683] dark:text-green-400 mb-6 transition-colors duration-300">

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAdminAuth } from "@/lib/admin/auth";
-import { cartCount, cartTotal, useCartStore } from "@/lib/site/useCartStore";
+import { cartCount, cartTotal, hasInstallation, installationCost, useCartStore } from "@/lib/site/useCartStore";
 import { createEmbeddedCheckout } from "@/lib/site/services/cart";
 import { getStripe } from "@/lib/stripe/client";
 
@@ -102,11 +102,22 @@ export default function CheckoutPage() {
             <h2 className="font-display font-bold text-xl mb-5">Order summary ({cartCount(items)} items)</h2>
             <ul className="space-y-3 font-body text-sm">
               {items.map((i) => (
-                <li key={i.productId} className="flex justify-between gap-4">
-                  <span>
-                    {i.name} <span className="text-muted">× {i.quantity}</span>
-                  </span>
-                  <span>{money(i.price * i.quantity)}</span>
+                <li key={i.productId}>
+                  <div className="flex justify-between gap-4">
+                    <span>
+                      {i.name} <span className="text-muted">× {i.quantity}</span>
+                    </span>
+                    <span>{money(i.price * i.quantity)}</span>
+                  </div>
+                  {hasInstallation(i) && (
+                    <div className="flex justify-between gap-4 text-muted mt-1 pl-3">
+                      <span>
+                        Installation{" "}
+                        {i.installation?.priceType === "per_order" ? "(per order)" : `× ${i.quantity}`}
+                      </span>
+                      <span>{money(installationCost(i))}</span>
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>

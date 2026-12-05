@@ -111,6 +111,24 @@ export interface Product {
   singleGrossWeight: string;
   packageSize: string;
   price: number
+  /** "buy" = can be added to the cart and paid online; "inquiry" = customers send an inquiry */
+  purchaseType?: "buy" | "inquiry";
+  /** Which store page shows it: "power" = /products, "ev" = /ev-products */
+  productLine?: "power" | "ev";
+  /** Small label on the product card, e.g. "Most Popular" */
+  badge?: string;
+  /** Old price; shown crossed out when higher than price */
+  compareAtPrice?: number;
+  /** Filter tags, e.g. { group: "Charging speed", value: "48A Fast" } */
+  attributes?: { group: string; value: string }[];
+  /** Installation service settings */
+  installation?: {
+      available: boolean;
+      price: number;
+      priceType: "per_unit" | "per_order";
+      required: boolean;
+      description: string;
+  };
   //pricing: { qty: string; price: number }[];
 }
 

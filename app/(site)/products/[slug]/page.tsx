@@ -1,14 +1,14 @@
 "use client";
 
 import { Product } from "@/lib/admin/types";
-import { fetchProducts } from "@/lib/site/services/productService";
+import { canBuyProduct, discountOf, fetchProducts, installOfferOf } from "@/lib/site/services/productService";
 import Link from "next/link";
 import { notFound, useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAdminAuth } from "@/lib/admin/auth";
 import { useRouter, usePathname } from "next/navigation";
 import { useUserInquiryStore } from "@/lib/site/useUserInquiryStore";
-import { useCartStore } from "@/lib/site/useCartStore";
+import { MAX_QTY, useCartStore } from "@/lib/site/useCartStore";
 import toast from "react-hot-toast";
 
 export default function ProductDetailPage() {
@@ -28,6 +28,7 @@ export default function ProductDetailPage() {
   const [showInquiryForm, setShowInquiryForm] = useState(false);
   const addToCart = useCartStore((s) => s.addItem);
   const [qty, setQty] = useState(1);
+  const [addInstall, setAddInstall] = useState(false);
 
   // Fetch real products from backend and find the matching model
   useEffect(() => {
@@ -55,6 +56,14 @@ export default function ProductDetailPage() {
     }
   }, [slug]);
 
+  // "buy" products go to the cart; everything else is ordered through an inquiry
+  const price = Number(product?.price) || 0;
+  const canBuy = !!product && canBuyProduct(product);
+  // Installation service, when the admin switched it on for this product
+  const installOffer = product ? installOfferOf(product) : null;
+  const withInstall = !!installOffer && (installOffer.required || addInstall);
+  const cad = (n: number) => `$${n.toLocaleString("en-CA", { minimumFractionDigits: 2 })}`;
+
   if (isLoading) {
     return (
       <main className="min-h-screen bg-surface pt-36 pb-32 flex items-center justify-center">
@@ -74,7 +83,26 @@ export default function ProductDetailPage() {
   // charging-station specs live on networkSupport/material/powerInput, not
   // the power-bank fields (inputOutput/shellMaterial/inputInterface) that
   // were being reused here before.
-  const features: { label: string; value: string | number }[] = [
+  const isEv = product.productLine === "ev";
+  const oldPrice = Number(product.compareAtPrice) || 0;
+  const discount = discountOf(product);
+
+  // EV products: the specification rows are the filter tags the admin entered,
+  // plus the few general fields that were filled in.
+  const evTags = new Map<string, string[]>();
+  for (const a of product.attributes || []) {
+    if (!a?.group?.trim() || !a?.value?.trim()) continue;
+    evTags.set(a.group.trim(), [...(evTags.get(a.group.trim()) || []), a.value.trim()]);
+  }
+  const evFeatures: { label: string; value: string | number }[] = [
+    ...[...evTags].map(([label, values]) => ({ label, value: values.join(", ") })),
+    { label: "Color", value: ((product as any).colors || []).join(", ") },
+    { label: "Certification", value: product.certification },
+    { label: "Size", value: (product as any).size },
+    { label: "Net Weight", value: product.weight },
+  ].filter((f) => f.value);
+
+  const stationFeatures: { label: string; value: string | number }[] = [
     { label: "Slots", value: (product as any).slots ?? "—" },
     { label: "Color", value: (product as any).colors || "--" },
     { label: "Capacity", value: (product as any).capacity || "N/A" },
@@ -106,13 +134,14 @@ export default function ProductDetailPage() {
     // { label: "Dimension", value: product.packageSize || "--" },
     // { label: "Input", value: (product as any).powerInput || (product as any).inputInterface || "--" },
   ];
+  const features = isEv ? evFeatures : stationFeatures;
 
   return (
     <main className="min-h-screen bg-surface transition-colors duration-300 pt-28 md:pt-36 pb-32">
       <div className="container-edit max-w-7xl mx-auto px-4 md:px-8">
         {/* Breadcrumb Navigation — tap-highlight removed so mobile doesn't flash gray on tap */}
         <Link
-          href="/products"
+          href={isEv ? "/ev-products" : "/products"}
           className="inline-flex items-center gap-2 text-sm font-body font-bold text-muted hover:text-[#02d683] transition-colors duration-300 mb-12 group touch-manipulation [-webkit-tap-highlight-color:transparent]"
         >
           <svg
@@ -128,7 +157,7 @@ export default function ProductDetailPage() {
               d="M15 19l-7-7 7-7"
             />
           </svg>
-          Back to Hardware Catalog
+          {isEv ? "Back to EV Products" : "Back to Hardware Catalog"}
         </Link>
 
         {/* E-commerce 2-Column Layout */}
@@ -152,8 +181,13 @@ export default function ProductDetailPage() {
 
             {/* Title & Description Header */}
             <div>
-              <p className="font-body text-sm font-bold uppercase tracking-widest text-[#02d683] mb-3">
+              <p className="font-body text-sm font-bold uppercase tracking-widest text-[#02d683] mb-3 flex flex-wrap items-center gap-3">
                 {product.category}
+                {product.badge?.trim() && (
+                  <span className="px-3 py-1 rounded-full bg-ink text-sand text-[11px] normal-case tracking-wide">
+                    {product.badge.trim()}
+                  </span>
+                )}
               </p>
               <h1 className="font-display font-extrabold text-3xl md:text-5xl mb-4 tracking-tight text-[rgb(var(--fg))]">
                 {product.model}
@@ -186,15 +220,57 @@ export default function ProductDetailPage() {
                 ))}
               </div>
 
-              {/* Buy online: only for products that have a price */}
-              {Number(product.price) > 0 && (
+              {/* Buy online: only for products marked "buy" in the admin */}
+              {canBuy && (
                 <div className="mt-8 border line-rule bg-card rounded-3xl p-5">
                   <div className="flex items-baseline justify-between mb-4">
                     <span className="font-body text-sm text-muted">Price per unit</span>
                     <span className="font-display font-extrabold text-2xl text-[rgb(var(--fg))]">
-                      ${Number(product.price).toLocaleString("en-CA", { minimumFractionDigits: 2 })} CAD
+                      {cad(price)} CAD
+                      {discount > 0 && (
+                        <span className="ml-2 font-body font-normal text-sm text-muted">
+                          <span className="line-through">{cad(oldPrice)}</span>{" "}
+                          <span className="text-[#02a868] font-bold">-{discount}%</span>
+                        </span>
+                      )}
                     </span>
                   </div>
+                  {installOffer && (
+                    <label
+                      className={`flex items-start gap-3 border line-rule rounded-2xl p-4 mb-4 ${
+                        installOffer.required ? "" : "cursor-pointer hover:border-[#02d683]"
+                      } ${withInstall ? "border-[#02d683]" : ""}`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={withInstall}
+                        disabled={installOffer.required}
+                        onChange={(e) => setAddInstall(e.target.checked)}
+                        className="mt-1 h-4 w-4 accent-[#02d683]"
+                      />
+                      <span className="flex-1 min-w-0">
+                        <span className="flex items-baseline justify-between gap-3">
+                          <span className="font-display font-bold text-sm text-[rgb(var(--fg))]">
+                            {installOffer.required ? "Installation included" : "Add installation service"}
+                          </span>
+                          <span className="font-body text-sm whitespace-nowrap">
+                            +{cad(installOffer.price)}{" "}
+                            <span className="text-muted text-xs">
+                              {installOffer.priceType === "per_order" ? "per order" : "per unit"}
+                            </span>
+                          </span>
+                        </span>
+                        {installOffer.description && (
+                          <span className="block font-body text-xs text-muted mt-1">{installOffer.description}</span>
+                        )}
+                        {installOffer.required && (
+                          <span className="block font-body text-xs text-muted mt-1">
+                            This product is sold together with installation.
+                          </span>
+                        )}
+                      </span>
+                    </label>
+                  )}
                   <div className="flex items-center gap-3">
                     <div className="inline-flex items-center border line-rule rounded-full shrink-0">
                       <button
@@ -209,7 +285,7 @@ export default function ProductDetailPage() {
                       <button
                         type="button"
                         aria-label="Increase quantity"
-                        onClick={() => setQty((q) => Math.min(100, q + 1))}
+                        onClick={() => setQty((q) => Math.min(MAX_QTY, q + 1))}
                         className="w-10 h-11 flex items-center justify-center text-lg hover:text-[#02d683]"
                       >
                         +
@@ -225,11 +301,18 @@ export default function ProductDetailPage() {
                             name: product.productName,
                             image: product.image,
                             price: Number(product.price),
+                            installation: installOffer,
+                            withInstallation: withInstall,
                           },
                           qty,
                         );
-                        toast.success(`${product.model} added to cart`);
+                        toast.success(
+                          withInstall
+                            ? `${product.model} with installation added to cart`
+                            : `${product.model} added to cart`,
+                        );
                         setQty(1);
+                        setAddInstall(false);
                       }}
                       className="flex-1 inline-flex items-center justify-center px-6 py-3 rounded-full bg-[#02d683] font-display font-bold text-ink hover:scale-[1.02] transition-transform shadow-md cursor-pointer"
                     >
@@ -246,21 +329,20 @@ export default function ProductDetailPage() {
               )}
 
               {/* Inquiry Form / Button */}
-              {!showInquiryForm ? (
-                // "Inquire for order" button hidden for now (commented out). Restore the block below to bring it back.
-                // <button
-                //   onClick={() => {
-                //     if (!isAuthed) {
-                //       router.push(`/login?redirect=${pathname}`);
-                //       return;
-                //     }
-                //     setShowInquiryForm(true);
-                //   }}
-                //   className="w-full inline-flex items-center justify-center px-8 py-5 rounded-full bg-[#02d683] font-display font-bold text-lg hover:scale-[1.02] transition-transform duration-300 mt-8 shadow-md text-ink cursor-pointer touch-manipulation [-webkit-tap-highlight-color:transparent]"
-                // >
-                //   Inquire for order
-                // </button>
-                null
+              {/* Inquiry: only for products that are not sold online */}
+              {canBuy ? null : !showInquiryForm ? (
+                <button
+                  onClick={() => {
+                    if (!isAuthed) {
+                      router.push(`/login?redirect=${pathname}`);
+                      return;
+                    }
+                    setShowInquiryForm(true);
+                  }}
+                  className="w-full inline-flex items-center justify-center px-8 py-5 rounded-full bg-[#02d683] font-display font-bold text-lg hover:scale-[1.02] transition-transform duration-300 mt-8 shadow-md text-ink cursor-pointer touch-manipulation [-webkit-tap-highlight-color:transparent]"
+                >
+                  Inquire for order
+                </button>
               ) : (
                 <div className="mt-8 space-y-4">
                   <textarea

@@ -16,6 +16,8 @@ import { PageHeader, StatCard, StatusBadge } from "@/components/admin/ui";
 import { fetchDeposits, type Deposit } from "@/lib/admin/services/depositAdminService";
 import { fetchContacts, type ContactMessage } from "@/lib/admin/services/contactAdminService";
 import { computeDepositStats } from "@/lib/admin/utils/depositStats";
+import { useAdminAuth } from "@/lib/admin/auth";
+import { can } from "@/lib/admin/permissions";
 
 const money = (n: number) =>
   `$${(n ?? 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -63,18 +65,22 @@ export default function AdminDashboardPage() {
     const now = new Date();
     const lm = subMonths(now, 1);
 
+    const me = useAdminAuth.getState().user;
+    const allow = (key: string) => can(me, key);
+
     (async () => {
       // allSettled: if one call fails, the rest of the page still loads
       const [t, m, l, o, inv, inq, loc, dep, con] = await Promise.allSettled([
-        getSummary(ymd(now), ymd(now)),
-        getSummary(ymd(startOfMonth(now)), ymd(now)),
-        getSummary(ymd(startOfMonth(lm)), ymd(endOfMonth(lm))),
-        listOrders(),
-        listInvoices(),
-        getInquiriesList(),
+        // Sections this admin cannot use are skipped (the server would refuse them anyway)
+        allow("reports") ? getSummary(ymd(now), ymd(now)) : null,
+        allow("reports") ? getSummary(ymd(startOfMonth(now)), ymd(now)) : null,
+        allow("reports") ? getSummary(ymd(startOfMonth(lm)), ymd(endOfMonth(lm))) : null,
+        allow("orders") || allow("invoices") ? listOrders() : null,
+        allow("invoices") ? listInvoices() : null,
+        allow("inquiries") ? getInquiriesList() : null,
         getLocationsList(),
-        fetchDeposits(),
-        fetchContacts(),
+        allow("deposits") || allow("reports") ? fetchDeposits() : null,
+        allow("contacts") ? fetchContacts() : null,
       ]);
       if (!alive) return;
 

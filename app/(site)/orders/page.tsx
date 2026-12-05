@@ -121,7 +121,7 @@ export default function MyOrdersPage() {
           <ul className="space-y-5">
             {orders.map((o) => {
               const s = statusStyles[o.status] ?? statusStyles.pending;
-              const lines =
+              const lines: NonNullable<MyOrder["items"]> =
                 o.items && o.items.length > 0
                   ? o.items
                   : [{ name: o.item, quantity: o.quantity, unitPrice: o.quantity ? o.total / o.quantity : o.total }];
@@ -145,14 +145,24 @@ export default function MyOrdersPage() {
                   <div className="p-5">
                     <ul className="divide-y line-rule">
                       {lines.map((l, i) => (
-                        <li key={i} className="flex items-center justify-between gap-4 py-2.5 first:pt-0 last:pb-0">
-                          <div className="min-w-0">
-                            <p className="font-body text-sm truncate">{l.name || "Greenpal Product"}</p>
-                            {l.model && <p className="font-body text-xs text-muted">Model {l.model}</p>}
+                        <li key={i} className="py-2.5 first:pt-0 last:pb-0">
+                          <div className="flex items-center justify-between gap-4">
+                            <div className="min-w-0">
+                              <p className="font-body text-sm truncate">{l.name || "Greenpal Product"}</p>
+                              {l.model && <p className="font-body text-xs text-muted">Model {l.model}</p>}
+                            </div>
+                            <p className="font-body text-sm text-muted shrink-0">
+                              {l.quantity ?? 1} × {money(l.unitPrice ?? 0)}
+                            </p>
                           </div>
-                          <p className="font-body text-sm text-muted shrink-0">
-                            {l.quantity ?? 1} × {money(l.unitPrice ?? 0)}
-                          </p>
+                          {l.installationTotal ? (
+                            <div className="flex items-center justify-between gap-4 mt-1">
+                              <p className="font-body text-xs text-muted">+ Installation service</p>
+                              <p className="font-body text-xs text-muted shrink-0">
+                                {money(l.installationTotal)}
+                              </p>
+                            </div>
+                          ) : null}
                         </li>
                       ))}
                     </ul>

@@ -4,7 +4,14 @@ export interface MyOrder {
   _id: string;
   orderType: "plan" | "product" | "tier";
   item: string;
-  items?: { model?: string; name?: string; unitPrice?: number; quantity?: number }[];
+  items?: {
+    model?: string;
+    name?: string;
+    unitPrice?: number;
+    quantity?: number;
+    installationPriceType?: string;
+    installationTotal?: number;
+  }[];
   quantity: number;
   total: number;
   status: "pending" | "processing" | "completed" | "cancelled";

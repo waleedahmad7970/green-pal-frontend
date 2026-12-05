@@ -3,7 +3,8 @@
 import { useEffect } from "react";
 import axios from "axios";
 import { useAdminAuth } from "@/lib/admin/auth";
-import { CartItem, useCartStore } from "@/lib/site/useCartStore";
+import { CartItem, hasInstallation, useCartStore } from "@/lib/site/useCartStore";
+import { toPayload } from "@/lib/site/services/cart";
 
 // Plain client on purpose: the shared apiClient shows a toast for every PUT.
 const api = axios.create({
@@ -65,17 +66,21 @@ async function fetchServerCart(): Promise<CartItem[] | null> {
   }
 }
 
-async function pushCart(items: CartItem[]) {
+// Returns the cart as the server saved it (live prices), or null when it could not be saved
+async function pushCart(items: CartItem[]): Promise<CartItem[] | null> {
   const headers = authHeader();
-  if (!headers) return;
+  if (!headers) return null;
   try {
-    await api.put(
+    const res = await api.put(
       "/cart",
-      { items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })) },
+      {
+        items: toPayload(items),
+      },
       { headers },
     );
+    return unwrap(res);
   } catch {
-    /* the next change will try again */
+    return null; // the next change will try again
   }
 }
 
@@ -84,14 +89,30 @@ const mergeCarts = (server: CartItem[], local: CartItem[]): CartItem[] => {
   const map = new Map(server.map((i) => [i.productId, i]));
   for (const l of local) {
     const s = map.get(l.productId);
-    map.set(l.productId, s ? { ...s, quantity: Math.max(s.quantity, l.quantity) } : l);
+    map.set(
+      l.productId,
+      s
+        ? {
+            ...s,
+            quantity: Math.max(s.quantity, l.quantity),
+            withInstallation: !!s.installation && !!(s.withInstallation || l.withInstallation),
+          }
+        : l,
+    );
   }
   return [...map.values()];
 };
 
 const sameItems = (a: CartItem[], b: CartItem[]) =>
   a.length === b.length &&
-  a.every((x, i) => x.productId === b[i].productId && x.quantity === b[i].quantity && x.price === b[i].price);
+  a.every(
+    (x, i) =>
+      x.productId === b[i].productId &&
+      x.quantity === b[i].quantity &&
+      x.price === b[i].price &&
+      hasInstallation(x) === hasInstallation(b[i]) &&
+      JSON.stringify(x.installation ?? null) === JSON.stringify(b[i].installation ?? null),
+  );
 
 /**
  * Keeps the cart of a logged-in customer saved on the server, so it follows them to any device.
@@ -133,7 +154,11 @@ export function useCartSync() {
         } catch {
           /* ignore */
         }
-        if (!sameItems(merged, server)) await pushCart(merged);
+        if (!sameItems(merged, server)) {
+          // What the guest added still carries the prices from when it was added; take the server's copy
+          const saved = await pushCart(merged);
+          if (saved && !cancelled && !pending) applyRemote(saved);
+        }
       } else if (!pending) {
         applyRemote(server); // the saved cart is the truth on later visits
       }

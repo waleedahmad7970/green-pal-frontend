@@ -28,6 +28,7 @@ const pageLinks = [
   { label: "Home", href: "/" },
   { label: "Co-Invest", href: "/plans" },
   { label: "Products", href: "/products" },
+  { label: "EV Products", href: "/ev-products" },
   { label: "Franchise", href: "/franchise" },
   // { label: "Investment Plans", href: "/plans" },
   { label: "Events", href: "/event" },
@@ -165,12 +166,12 @@ export default function Header() {
         </Link>
         {/* ------------------------- */}
 
-        <nav className="hidden lg:flex items-center gap-8">
+        <nav className="hidden lg:flex items-center gap-3 xl:gap-8">
           {visibleLinks.map((l) => (
             <Link
               key={l.href}
               href={l.href}
-              className={`font-body text-sm transition-colors duration-300 ${
+              className={`font-body text-[13px] xl:text-sm whitespace-nowrap transition-colors duration-300 ${
                 pathname === l.href ? "accent" : "text-muted hover:text-current"
               }`}
             >
@@ -183,7 +184,7 @@ export default function Header() {
           {/* Talk to Sales Button - Desktop */}
           <Link
             href="/contact"
-            className="hidden lg:flex items-center justify-center px-5 py-2 text-sm font-medium rounded-full bg-black text-white dark:bg-white dark:text-black hover:opacity-80 transition-opacity duration-300"
+            className="hidden lg:flex items-center justify-center px-4 xl:px-5 py-2 text-sm font-medium whitespace-nowrap rounded-full bg-black text-white dark:bg-white dark:text-black hover:opacity-80 transition-opacity duration-300"
           >
             Talk to Sales
           </Link>

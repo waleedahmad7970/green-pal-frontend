@@ -8,6 +8,9 @@ import { useAdminAuth } from "@/lib/admin/auth";
 import {
   cartCount,
   cartTotal,
+  hasInstallation,
+  installationCost,
+  installationTotal,
   MAX_QTY,
   useCartStore,
 } from "@/lib/site/useCartStore";
@@ -57,7 +60,7 @@ function QtyInput({
 export default function CartPage() {
   const router = useRouter();
   const { isAuthed } = useAdminAuth();
-  const { items, setQuantity, removeItem, clear } = useCartStore();
+  const { items, setQuantity, setInstallation, removeItem, clear } = useCartStore();
   const [mounted, setMounted] = useState(false);
   const [paying, setPaying] = useState(false);
 
@@ -90,6 +93,7 @@ export default function CartPage() {
   }
 
   const total = cartTotal(items);
+  const installTotal = installationTotal(items);
 
   return (
     <main className="min-h-screen bg-surface pt-28 md:pt-36 pb-32">
@@ -149,6 +153,36 @@ export default function CartPage() {
                         {money(item.price * item.quantity)}
                       </p>
                     </div>
+
+                    {item.installation && (
+                      <label
+                        className={`mt-3 flex items-center justify-between gap-3 border line-rule rounded-xl px-3 py-2 ${
+                          item.installation.required ? "" : "cursor-pointer"
+                        }`}
+                      >
+                        <span className="flex items-center gap-2 min-w-0">
+                          <input
+                            type="checkbox"
+                            aria-label={`Installation for ${item.model}`}
+                            checked={hasInstallation(item)}
+                            disabled={item.installation.required}
+                            onChange={(e) => setInstallation(item.productId, e.target.checked)}
+                            className="h-4 w-4 accent-[#02d683] shrink-0"
+                          />
+                          <span className="font-body text-sm truncate">
+                            Installation{" "}
+                            <span className="text-muted text-xs">
+                              {money(item.installation.price)}{" "}
+                              {item.installation.priceType === "per_order" ? "per order" : "per unit"}
+                              {item.installation.required ? " · included" : ""}
+                            </span>
+                          </span>
+                        </span>
+                        <span className="font-body text-sm whitespace-nowrap">
+                          {hasInstallation(item) ? `+${money(installationCost(item))}` : "—"}
+                        </span>
+                      </label>
+                    )}
 
                     <div className="mt-auto pt-4 flex items-center justify-between gap-4">
                       <div className="inline-flex items-center border line-rule rounded-full">
@@ -216,9 +250,15 @@ export default function CartPage() {
               </h2>
               <div className="space-y-3 font-body text-sm">
                 <div className="flex justify-between">
-                  <span className="text-muted">Subtotal</span>
-                  <span>{money(total)}</span>
+                  <span className="text-muted">Products</span>
+                  <span>{money(total - installTotal)}</span>
                 </div>
+                {installTotal > 0 && (
+                  <div className="flex justify-between">
+                    <span className="text-muted">Installation</span>
+                    <span>{money(installTotal)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between text-muted">
                   <span>Shipping &amp; taxes</span>
                   <span>Confirmed by our team</span>

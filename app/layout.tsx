@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Rethink_Sans } from "next/font/google";
+import { Plus_Jakarta_Sans, Rethink_Sans } from "next/font/google";
 import { GeistSans } from "geist/font/sans";
 import { GoogleTagManager, GoogleAnalytics } from "@next/third-parties/google";
 import "./globals.css";
@@ -12,6 +12,16 @@ const rethink = Rethink_Sans({
   weight: ["400", "500", "600", "700", "800"],
   variable: "--font-rethink",
   display: "swap",
+});
+
+// clean geometric font for the EV page titles; only that page uses it, so it is not preloaded on every page
+const heroFont = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  style: ["normal", "italic"],
+  variable: "--font-hero",
+  display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -65,7 +75,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${rethink.variable} ${GeistSans.variable}`}
+      className={`${rethink.variable} ${heroFont.variable} ${GeistSans.variable}`}
       suppressHydrationWarning
     >
       <head>
