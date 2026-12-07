@@ -193,7 +193,7 @@ export default function Header() {
           <Link
             href="/cart"
             aria-label={mounted && cartQty > 0 ? `Cart, ${cartQty} items` : "Cart"}
-            className="relative w-9 h-9 rounded-full border line-rule flex items-center justify-center hover:opacity-80 transition-opacity"
+            className="relative w-9 h-9 rounded-full border line-rule bg-[rgb(var(--bg)/0.7)] backdrop-blur-md flex items-center justify-center hover:opacity-80 transition-opacity"
           >
             <CartIcon />
             {mounted && cartQty > 0 && (
@@ -210,7 +210,7 @@ export default function Header() {
             <Link
               href="/login" // ⚠️ adjust to your login route
               aria-label="Sign in"
-              className="w-9 h-9 rounded-full border line-rule flex items-center justify-center hover:opacity-80 transition-opacity"
+              className="w-9 h-9 rounded-full border line-rule bg-[rgb(var(--bg)/0.7)] backdrop-blur-md flex items-center justify-center hover:opacity-80 transition-opacity"
             >
               <UserIcon />
             </Link>
@@ -221,7 +221,7 @@ export default function Header() {
                 aria-expanded={userMenuOpen}
                 aria-haspopup="menu"
                 onClick={() => setUserMenuOpen((v) => !v)}
-                className="relative w-9 h-9 rounded-full border line-rule flex items-center justify-center hover:opacity-80 transition-opacity"
+                className="relative w-9 h-9 rounded-full border line-rule bg-[rgb(var(--bg)/0.7)] backdrop-blur-md flex items-center justify-center hover:opacity-80 transition-opacity"
               >
                 <UserIcon />
                 <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#02d683] border-2 border-[var(--surface,#fff)]" />

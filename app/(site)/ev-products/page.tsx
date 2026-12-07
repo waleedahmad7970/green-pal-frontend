@@ -694,7 +694,7 @@ export default function EvProductsPage() {
             </div>
 
             {loading ? (
-              <div className="grid grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-6">
                 {[...Array(6)].map((_, i) => (
                   <div
                     key={i}
@@ -759,7 +759,7 @@ export default function EvProductsPage() {
                 </button>
               </div>
             ) : (
-              <ul ref={gridRef} className="gsap-batch grid grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-6">
+              <ul ref={gridRef} className="gsap-batch grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-6">
                 {visible.map((p, i) => {
                   const href = `/products/${encodeURIComponent(p.model.toLowerCase())}`;
                   const off = discountOf(p);
@@ -772,7 +772,7 @@ export default function EvProductsPage() {
                       <Link
                         href={href}
                         onClick={(e) => openDetail(e, p)}
-                        className="relative aspect-square w-full bg-surface border-b line-rule flex items-center justify-center overflow-hidden"
+                        className="relative aspect-[4/3] sm:aspect-square w-full bg-white border-b line-rule flex items-center justify-center overflow-hidden"
                       >
                         <SkeletonImage
                           key={p.image}
@@ -815,13 +815,13 @@ export default function EvProductsPage() {
                       )}
                       </div>
 
-                      <div className="flex flex-col flex-grow p-3 sm:p-5">
+                      <div className="flex flex-col flex-grow p-4 sm:p-5">
                         <Link
                           href={href}
                           onClick={(e) => openDetail(e, p)}
                           className="block"
                         >
-                          <h3 className="font-display font-bold text-sm sm:text-lg leading-snug line-clamp-2 sm:line-clamp-none group-hover:text-[#02a868] transition-colors">
+                          <h3 className="font-display font-bold text-lg leading-snug group-hover:text-[#02a868] transition-colors">
                             {p.productName}
                           </h3>
                           <p className="font-body text-xs text-muted mt-0.5">
@@ -839,7 +839,7 @@ export default function EvProductsPage() {
                         <div className="mt-auto pt-3 sm:pt-5">
                           {canBuy(p) ? (
                             <p className="flex flex-wrap items-baseline gap-x-2">
-                              <span className="font-display font-extrabold text-base sm:text-xl">
+                              <span className="font-display font-extrabold text-xl">
                                 {money(priceOf(p))}
                               </span>
                               <span className="font-body text-xs text-muted">
@@ -857,20 +857,20 @@ export default function EvProductsPage() {
                             </p>
                           )}
 
-                          <div className="flex flex-col sm:flex-row gap-1.5 sm:gap-2 mt-3 sm:mt-4">
+                          <div className="flex flex-row gap-2 mt-4">
                             {canBuy(p) ? (
                               <>
                                 <button
                                   type="button"
                                   onClick={() => buyNow(p, 1, false)}
-                                  className="sm:flex-[1.6] min-w-0 inline-flex items-center justify-center h-10 sm:h-11 rounded-full bg-[#02d683] text-ink font-display font-bold text-sm whitespace-nowrap hover:scale-[1.02] transition-transform"
+                                  className="flex-[1.6] min-w-0 inline-flex items-center justify-center h-11 rounded-full bg-[#02d683] text-ink font-display font-bold text-sm whitespace-nowrap hover:scale-[1.02] transition-transform"
                                 >
                                   Buy now
                                 </button>
                                 <Link
                                   href={href}
                                   onClick={(e) => openDetail(e, p)}
-                                  className="sm:flex-1 min-w-0 inline-flex items-center justify-center h-8 sm:h-11 px-3 rounded-full sm:border line-rule font-body text-xs sm:text-[13px] text-muted whitespace-nowrap hover:text-current hover:border-[#02d683] transition-colors"
+                                  className="flex-1 min-w-0 inline-flex items-center justify-center h-11 px-3 rounded-full border line-rule font-body text-[13px] text-muted whitespace-nowrap hover:text-current hover:border-[#02d683] transition-colors"
                                 >
                                   View details
                                 </Link>
@@ -1082,11 +1082,11 @@ export default function EvProductsPage() {
                         type="button"
                         onClick={() => setSpecsOpen((v) => !v)}
                         aria-expanded={specsOpen}
-                        className="md:hidden mt-2 w-full flex items-center justify-between gap-2 border-t border-b line-rule py-2 font-display font-bold text-[11px] text-left"
+                        className="md:hidden mt-3 w-full flex items-center justify-between gap-2 border-t border-b line-rule py-3 font-display font-bold text-xs text-left"
                       >
                         Product details
                         <ChevronDown
-                          className={`h-3.5 w-3.5 text-muted transition-transform duration-300 ${specsOpen ? "rotate-180" : ""}`}
+                          className={`h-4 w-4 text-muted transition-transform duration-300 ${specsOpen ? "rotate-180" : ""}`}
                         />
                       </button>
                     )}
@@ -1104,7 +1104,7 @@ export default function EvProductsPage() {
                           {rows.map((r) => (
                             <div
                               key={r.label}
-                              className="flex justify-between gap-2 md:gap-4 py-1 md:py-2.5 border-b line-rule font-body text-[10px] md:text-sm"
+                              className="flex justify-between gap-3 md:gap-4 py-2 md:py-2.5 border-b line-rule font-body text-xs md:text-sm"
                             >
                               <dt className="text-muted shrink-0">{r.label}</dt>
                               <dd className="font-bold text-right">
@@ -1118,16 +1118,16 @@ export default function EvProductsPage() {
 
                     {ins && (
                       <label
-                        className={`mt-2 md:mt-5 flex items-start gap-1.5 md:gap-3 rounded-xl md:rounded-2xl border line-rule p-2 md:p-4 ${ins.required ? "" : "cursor-pointer hover:border-[#02d683]"} transition-colors`}
+                        className={`mt-3 md:mt-5 flex items-start gap-2.5 md:gap-3 rounded-xl md:rounded-2xl border line-rule p-3 md:p-4 ${ins.required ? "" : "cursor-pointer hover:border-[#02d683]"} transition-colors`}
                       >
                         <input
                           type="checkbox"
-                          className="mt-0.5 md:mt-1 h-3.5 w-3.5 md:h-4 md:w-4 shrink-0 accent-[#02d683]"
+                          className="mt-0.5 md:mt-1 h-4 w-4 shrink-0 accent-[#02d683]"
                           checked={!!ins.required || withIns}
                           disabled={!!ins.required}
                           onChange={(e) => setWithIns(e.target.checked)}
                         />
-                        <span className="font-body text-[10px] md:text-sm min-w-0">
+                        <span className="font-body text-xs md:text-sm min-w-0">
                           <span className="font-bold md:flex md:items-center md:gap-1.5">
                             <Wrench className="hidden md:block h-3.5 w-3.5 text-[#02a868]" />
                             {ins.required
@@ -1139,7 +1139,7 @@ export default function EvProductsPage() {
                               : " per unit"}
                           </span>
                           {ins.description && (
-                            <span className="block text-muted text-[9px] md:text-xs mt-0.5 md:mt-1">
+                            <span className="block text-muted text-xs mt-1">
                               {ins.description}
                             </span>
                           )}
@@ -1147,19 +1147,20 @@ export default function EvProductsPage() {
                       </label>
                     )}
 
-                    <div className="mt-2 md:mt-5 flex items-center gap-1.5 md:gap-3">
-                      <div className="inline-flex items-center rounded-full border line-rule h-8 md:h-12 shrink-0">
+                    {/* the buttons keep their desktop size on phones too */}
+                    <div className="mt-3 md:mt-5 flex items-center gap-3">
+                      <div className="inline-flex items-center rounded-full border line-rule h-12 shrink-0">
                         <button
                           type="button"
                           onClick={() => setQty((q) => Math.max(1, q - 1))}
                           aria-label="Less"
-                          className="h-8 w-7 md:h-12 md:w-11 flex items-center justify-center disabled:opacity-30"
+                          className="h-12 w-11 flex items-center justify-center disabled:opacity-30"
                           disabled={qty <= 1}
                         >
-                          <Minus className="h-3 w-3 md:h-4 md:w-4" />
+                          <Minus className="h-4 w-4" />
                         </button>
                         <span
-                          className="w-5 md:w-8 text-center font-display font-bold text-xs md:text-base tabular-nums"
+                          className="w-8 text-center font-display font-bold text-base tabular-nums"
                           aria-live="polite"
                         >
                           {qty}
@@ -1168,10 +1169,10 @@ export default function EvProductsPage() {
                           type="button"
                           onClick={() => setQty((q) => Math.min(MAX_QTY, q + 1))}
                           aria-label="More"
-                          className="h-8 w-7 md:h-12 md:w-11 flex items-center justify-center disabled:opacity-30"
+                          className="h-12 w-11 flex items-center justify-center disabled:opacity-30"
                           disabled={qty >= MAX_QTY}
                         >
-                          <Plus className="h-3 w-3 md:h-4 md:w-4" />
+                          <Plus className="h-4 w-4" />
                         </button>
                       </div>
                       <button
@@ -1180,9 +1181,9 @@ export default function EvProductsPage() {
                           quickAdd(p, qty, withIns);
                           setDetail(null);
                         }}
-                        className="flex-1 min-w-0 h-8 md:h-12 rounded-full border-2 border-[#02d683] font-display font-bold text-[10px] md:text-sm whitespace-nowrap inline-flex items-center justify-center gap-1 md:gap-2 hover:bg-[#02d683]/10 transition-colors"
+                        className="flex-1 min-w-0 h-12 rounded-full border-2 border-[#02d683] font-display font-bold text-sm whitespace-nowrap inline-flex items-center justify-center gap-2 hover:bg-[#02d683]/10 transition-colors"
                       >
-                        <ShoppingCart className="h-3 w-3 md:h-4 md:w-4" /> Add
+                        <ShoppingCart className="h-4 w-4" /> Add
                         to cart
                       </button>
                     </div>
@@ -1190,7 +1191,7 @@ export default function EvProductsPage() {
                     <button
                       type="button"
                       onClick={() => buyNow(p, qty, withIns)}
-                      className="mt-1.5 md:mt-3 w-full h-8 md:h-12 rounded-full bg-[#02d683] text-ink font-display font-bold text-[11px] md:text-sm whitespace-nowrap inline-flex items-center justify-center gap-2 hover:scale-[1.01] transition-transform"
+                      className="mt-3 w-full h-12 rounded-full bg-[#02d683] text-ink font-display font-bold text-sm whitespace-nowrap inline-flex items-center justify-center gap-2 hover:scale-[1.01] transition-transform"
                     >
                       Buy now · {money(total)}
                     </button>
