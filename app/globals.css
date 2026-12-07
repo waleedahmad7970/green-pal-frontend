@@ -141,6 +141,16 @@ textarea:focus-visible {
   .gp-marquee-track { animation: none; }
 }
 
+/* EV banner slider: the current dot fills up while the slide is shown */
+@keyframes ev-dot-fill {
+  from { width: 0; }
+  to { width: 100%; }
+}
+.ev-dot-fill { width: 0; animation: ev-dot-fill linear forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .ev-dot-fill { animation: none; width: 100%; }
+}
+
 /* EV products page: GSAP scroll animations like the home page (components/ev/useGsapReveal.ts).
    The items start hidden here, so nothing flashes before GSAP fades them in. */
 .gsap-head > *, .gsap-cards > *, .gsap-batch > * { visibility: hidden; }

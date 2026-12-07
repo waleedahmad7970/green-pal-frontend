@@ -24,7 +24,7 @@ import {
 } from "@/lib/site/services/productService";
 import { MAX_QTY, cartTotal, useCartStore } from "@/lib/site/useCartStore";
 import { scrollToTarget } from "@/lib/lenisStore";
-import EvPulseHero from "@/components/ev/EvPulseHero";
+import EvHeroCarousel from "@/components/ev/EvHeroCarousel";
 import {
   AboutHead,
   InstallHelp,
@@ -545,8 +545,8 @@ export default function EvProductsPage() {
 
   return (
     <main className="min-h-screen bg-surface transition-colors duration-300 pt-20 pb-24 md:pb-32">
-      {/* white banner with the car and charger picture, straight under the header */}
-      <EvPulseHero
+      {/* dark banner slider (3 slides), straight under the header */}
+      <EvHeroCarousel
         onExplore={() => goToShop()}
       />
 
