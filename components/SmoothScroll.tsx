@@ -17,6 +17,9 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
 
     const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (prefersReduced) return;
+    // Phones and tablets already scroll smoothly by themselves. Lenis there only adds work on every
+    // touch and every frame, which made scrolling heavy, so touch screens keep the normal scroll.
+    if (window.matchMedia("(pointer: coarse)").matches) return;
 
     const lenis = new Lenis({
       duration: 1.1,

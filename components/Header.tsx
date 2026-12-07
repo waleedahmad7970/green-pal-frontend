@@ -145,7 +145,7 @@ export default function Header() {
     <header
       className={`fixed top-0 left-0 right-0 z-[1000] transition-colors duration-500 ${
         scrolled || pathname !== "/"
-          ? "bg-surface/85 backdrop-blur-md"
+          ? "bg-surface/95 md:bg-surface/85 md:backdrop-blur-md"
           : "bg-transparent"
       }`}
     >

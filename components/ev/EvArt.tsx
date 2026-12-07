@@ -30,7 +30,7 @@ function WallBox({ x, y, scale = 1 }: { x: number; y: number; scale?: number }) 
   return (
     <g transform={`translate(${x} ${y}) scale(${scale})`}>
       <rect x="0" y="0" width="78" height="120" rx="18" fill="url(#ev-box)" stroke={SIGNAL} strokeOpacity="0.35" />
-      <circle cx="39" cy="42" r="19" fill="none" stroke={SIGNAL} strokeWidth="4" className="ev-art-pulse" />
+      <circle cx="39" cy="42" r="19" fill="none" stroke={SIGNAL} strokeWidth="4" />
       <path d="M41 30 L32 45 L40 45 L36 55 L47 39 L39 39 Z" fill={SIGNAL} />
       <rect x="18" y="80" width="42" height="22" rx="8" fill={INK} stroke={SIGNAL} strokeOpacity="0.25" />
     </g>
@@ -67,10 +67,10 @@ export function HomeArt({ className = box }: { className?: string }) {
       <path d="M70 330 L70 150 L230 50 L390 150 L390 330" stroke={INK} strokeOpacity="0.15" strokeWidth="2" />
       <path d="M50 160 L230 44 L410 160" stroke={INK} strokeOpacity="0.25" strokeWidth="3" strokeLinecap="round" />
       <line x1="20" y1="332" x2="460" y2="332" stroke={INK} strokeOpacity="0.2" strokeWidth="2" />
-      <g className="ev-art-float">
+      <g>
         <WallBox x={92} y={130} />
         <path d="M131 232 C131 300 220 320 300 300 C340 290 372 290 376 296" stroke={INK} strokeWidth="9" strokeLinecap="round" />
-        <path d="M131 232 C131 300 220 320 300 300 C340 290 372 290 376 296" stroke={SIGNAL} strokeWidth="3" strokeLinecap="round" className="ev-art-flow" />
+        <path d="M131 232 C131 300 220 320 300 300 C340 290 372 290 376 296" stroke={SIGNAL} strokeWidth="3" strokeLinecap="round" />
       </g>
       <Car x={196} y={250} body={INK_SOFT} glass="#BFF3DB" />
     </svg>

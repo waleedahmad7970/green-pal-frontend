@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
@@ -27,13 +27,13 @@ import { scrollToTarget } from "@/lib/lenisStore";
 import EvPulseHero from "@/components/ev/EvPulseHero";
 import {
   AboutHead,
-  CtaBand,
   InstallHelp,
   Process,
-  Reveal,
   SectionHead,
   StatCards,
 } from "@/components/ev/EvSections";
+import { useGsapReveal } from "@/components/ev/useGsapReveal";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 type EvProduct = Product & { _id?: string };
 type Selected = Record<string, string[]>; // filter group key -> chosen values
@@ -286,6 +286,16 @@ export default function EvProductsPage() {
     return list;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [products, search, category, selected, install, sort]);
+
+  // product cards fade up row by row (home page style); runs again when the list changes
+  const gridRef = useRef<HTMLUListElement>(null);
+  useGsapReveal(gridRef, [loading, visible.map((p) => p._id || p.model).join("|")]);
+  // once the products are in, the page is taller: re-measure the scroll animations one time
+  useEffect(() => {
+    if (loading) return;
+    const id = requestAnimationFrame(() => ScrollTrigger.refresh());
+    return () => cancelAnimationFrame(id);
+  }, [loading]);
 
   const toggle = (group: string, value: string) =>
     setSelected((s) => {
@@ -749,15 +759,14 @@ export default function EvProductsPage() {
                 </button>
               </div>
             ) : (
-              <ul className="grid grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-6">
+              <ul ref={gridRef} className="gsap-batch grid grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-6">
                 {visible.map((p, i) => {
                   const href = `/products/${encodeURIComponent(p.model.toLowerCase())}`;
                   const off = discountOf(p);
                   return (
                     <li
                       key={p._id || p.model}
-                      style={{ animationDelay: `${Math.min(i, 8) * 45}ms` }}
-                      className="ev-card group flex flex-col border line-rule bg-card rounded-2xl sm:rounded-[28px] overflow-hidden transition-all duration-500 hover:border-[#02d683]/60 hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-[#04231A]/10"
+                      className="group flex flex-col border line-rule bg-card rounded-2xl sm:rounded-[28px] overflow-hidden transition-[border-color,box-shadow] duration-500 hover:border-[#02d683]/60 hover:shadow-2xl hover:shadow-[#04231A]/10"
                     >
                       <div className="relative">
                       <Link
@@ -790,7 +799,7 @@ export default function EvProductsPage() {
                           aria-label={inCart(p) > 0 ? `${p.productName} is in your cart (${inCart(p)}). Add one more` : `Add ${p.productName} to cart`}
                           title={inCart(p) > 0 ? `In your cart (${inCart(p)}). Click to add one more` : "Add to cart"}
                           data-in-cart={inCart(p) > 0 ? "true" : undefined}
-                          className={`absolute bottom-2 right-2 sm:bottom-3 sm:right-3 h-9 w-9 sm:h-11 sm:w-11 rounded-full border flex items-center justify-center shadow-lg shadow-black/10 backdrop-blur transition-all hover:scale-105 ${
+                          className={`absolute bottom-2 right-2 sm:bottom-3 sm:right-3 h-9 w-9 sm:h-11 sm:w-11 rounded-full border flex items-center justify-center shadow-lg shadow-black/10 sm:backdrop-blur transition-all hover:scale-105 ${
                             inCart(p) > 0
                               ? "bg-[#02d683] text-ink border-[#02d683]"
                               : "bg-white/90 text-ink border-black/5 hover:bg-[#02d683]"
