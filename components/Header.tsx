@@ -70,9 +70,10 @@ const CartIcon = () => (
   </svg>
 );
 
-const BoltIcon = ({ className = "w-3.5 h-3.5" }: { className?: string }) => (
+/** Charging bolt icon for the "EV Charging" tag */
+const ChargeIcon = ({ className = "w-3.5 h-3.5" }: { className?: string }) => (
   <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-    <path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2z" />
+    <path d="M13.5 2 4 13.5h6.5L9.5 22 20 10h-6.6l.1-8z" />
   </svg>
 );
 
@@ -179,11 +180,10 @@ export default function Header() {
                 key={l.href}
                 href={l.href}
                 aria-current={pathname === l.href ? "page" : undefined}
-                className="gp-battery inline-flex items-center gap-1 xl:gap-1.5 pl-3.5 pr-3 xl:pl-4 xl:pr-3.5 py-1.5 font-body text-[13px] xl:text-sm font-bold whitespace-nowrap"
+                className="gp-tag px-2.5 xl:px-3 py-1.5 font-body text-[11px] xl:text-xs"
               >
-                <span className="gp-battery__liquid" aria-hidden />
-                <BoltIcon className="gp-battery__bolt hidden xl:block w-3.5 h-3.5" />
-                <span>{l.label}</span>
+                <ChargeIcon className="hidden xl:block w-3.5 h-3.5" />
+                {l.label}
               </Link>
             ) : (
             <Link
@@ -343,11 +343,10 @@ export default function Header() {
                     href={l.href}
                     onClick={() => setMenuOpen(false)}
                     aria-current={pathname === l.href ? "page" : undefined}
-                    className="gp-battery self-start inline-flex items-center gap-2 pl-5 pr-5 py-2 font-display text-2xl font-medium"
+                    className="gp-tag self-start px-4 py-2 font-display text-xl"
                   >
-                    <span className="gp-battery__liquid" aria-hidden />
-                    <BoltIcon className="gp-battery__bolt w-5 h-5" />
-                    <span>{l.label}</span>
+                    <ChargeIcon className="w-5 h-5" />
+                    {l.label}
                   </Link>
                 ) : (
                   <Link
