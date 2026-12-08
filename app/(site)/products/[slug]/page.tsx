@@ -31,6 +31,9 @@ const swatchOf = (name: string) => SWATCH[name.toLowerCase()] || name.toLowerCas
 
 const hrefOf = (p: Product) => `/products/${encodeURIComponent(p.model.toLowerCase())}`;
 
+/** EV chargers are sold by their brand name (e.g. Greenpal Volt Go); power products share generic names, so they keep the model */
+const titleOf = (p: Product) => (p.productLine === "ev" && p.productName?.trim()) || p.model;
+
 /** Specification rows: EV products use the filter tags the admin entered, power stations their fixed fields */
 function specRows(product: Product): Row[] {
   const p = product as any;
@@ -131,6 +134,7 @@ export default function ProductDetailPage() {
   if (!product) notFound();
 
   const isEv = product.productLine === "ev";
+  const title = titleOf(product);
   const price = Number(product.price) || 0;
   const canBuy = canBuyProduct(product);
   const oldPrice = Number(product.compareAtPrice) || 0;
@@ -190,7 +194,7 @@ export default function ProductDetailPage() {
       },
       qty,
     );
-    const name = chosenColor ? `${product.model} (${chosenColor})` : product.model;
+    const name = chosenColor ? `${title} (${chosenColor})` : title;
     toast.success(withInstall ? `${name} with installation added to cart` : `${name} added to cart`);
     setQty(1);
     setAddInstall(false);
@@ -258,7 +262,7 @@ export default function ProductDetailPage() {
             )}
             <ChevronRight className="h-3.5 w-3.5" aria-hidden />
             <li className="font-bold text-[rgb(var(--fg))]" aria-current="page">
-              {product.model}
+              {title}
             </li>
           </ol>
         </nav>
@@ -295,11 +299,14 @@ export default function ProductDetailPage() {
               {[isEv ? "EV charging" : "Power stations", product.category].filter(Boolean).join(" · ")}
             </p>
             <h1 className="font-display font-extrabold text-3xl md:text-5xl tracking-tight leading-[1.05] text-[rgb(var(--fg))]">
-              {product.model}
+              {title}
             </h1>
-            {(product.productName || product.functionalCharacteristics) && (
+            {title !== product.model && (
+              <p className="mt-2 font-body text-sm font-bold text-muted">Model {product.model}</p>
+            )}
+            {((title === product.model && product.productName) || product.functionalCharacteristics) && (
               <div className="mt-3 space-y-1 font-body text-base text-muted leading-relaxed">
-                {product.productName && <p>{product.productName}</p>}
+                {title === product.model && product.productName && <p>{product.productName}</p>}
                 {product.functionalCharacteristics && <p>{product.functionalCharacteristics}</p>}
               </div>
             )}
@@ -641,7 +648,7 @@ export default function ProductDetailPage() {
                   </span>
                   <span className="min-w-0">
                     {o.category && <span className="block font-body text-[11px] font-bold uppercase tracking-wider text-[#02a868]">{o.category}</span>}
-                    <span className="block truncate font-display font-bold text-sm text-[rgb(var(--fg))]">{o.model}</span>
+                    <span className="block truncate font-display font-bold text-sm text-[rgb(var(--fg))]">{titleOf(o)}</span>
                     <span className="block font-body text-xs text-muted">
                       {canBuyProduct(o) ? `${cad(Number(o.price))} CAD` : "Ask for price"}
                     </span>
