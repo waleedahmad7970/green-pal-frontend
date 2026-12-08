@@ -17,6 +17,12 @@ export default function CheckoutProductCancelledPage() {
                 </p>
                 <div className="space-y-3">
                     <Link
+                        href="/cart"
+                        className="block w-full py-3.5 rounded-full border line-rule font-display font-bold text-sm tracking-wide transition-all hover:bg-black/5"
+                    >
+                        Return to Cart
+                    </Link>
+                    <Link
                         href="/contact"
                         className="block w-full py-3.5 rounded-full bg-[#02d683] text-ink font-display font-bold text-sm tracking-wide transition-all hover:bg-[#02bc73] shadow-md"
                     >

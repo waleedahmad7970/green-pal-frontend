@@ -141,6 +141,84 @@ textarea:focus-visible {
   .gp-marquee-track { animation: none; }
 }
 
+/* EV banner slider: the current dot fills up while the slide is shown */
+@keyframes ev-dot-fill {
+  from { width: 0; }
+  to { width: 100%; }
+}
+.ev-dot-fill { width: 0; animation: ev-dot-fill linear forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .ev-dot-fill { animation: none; width: 100%; }
+}
+
+/* EV products page: GSAP scroll animations like the home page (components/ev/useGsapReveal.ts).
+   The items start hidden here, so nothing flashes before GSAP fades them in. */
+.gsap-head > *, .gsap-cards > *, .gsap-batch > * { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .gsap-head > *, .gsap-cards > *, .gsap-batch > * { visibility: visible; }
+}
+
+/* EV product details popup: soft fade in */
+@keyframes ev-sheet-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.ev-sheet { animation: ev-sheet-in 0.25s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .ev-sheet { animation: none; }
+}
+
+/* Loading placeholder: a soft grey block with a light band moving across it */
+@keyframes ev-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+.ev-skeleton {
+  display: block;
+  background-color: rgb(var(--fg) / 0.08);
+  background-image: linear-gradient(100deg, transparent 30%, rgb(var(--fg) / 0.07) 50%, transparent 70%);
+  background-size: 200% 100%;
+  animation: ev-shimmer 1.4s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ev-skeleton { animation: none; }
+}
+
+/* EV page, premium look: light panel background and ink grid */
+.ev-light-panel {
+  background:
+    radial-gradient(ellipse at 85% 15%, rgb(2 214 131 / 0.28), transparent 55%),
+    linear-gradient(135deg, #F6F3EC, #ECE7DA);
+}
+.ev-grid-ink {
+  background-image:
+    linear-gradient(to right, rgb(4 35 26 / 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(4 35 26 / 0.05) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse at 70% 40%, black, transparent 70%);
+  -webkit-mask-image: radial-gradient(ellipse at 70% 40%, black, transparent 70%);
+}
+/* Admin: a long table scrolls inside its own box, so the page stays within the screen.
+   Works for every admin table: any box that directly holds a table. The header row stays on top. */
+.admin-main :is(div, section):has(> table) {
+  max-height: max(320px, calc(100dvh - 200px));
+  overflow: auto;
+  overscroll-behavior: contain;
+  /* still scrolls with the wheel, touch and keys, but no scrollbar is drawn */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.admin-main :is(div, section):has(> table)::-webkit-scrollbar {
+  display: none;
+}
+.admin-main :is(div, section):has(> table) > table > thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background-color: #121e18; /* solid, so rows do not show through while scrolling */
+  box-shadow: inset 0 -1px 0 rgb(246 243 236 / 0.1);
+}
+
 /* Admin panel on phones and tablets */
 @media (max-width: 1023px) {
   /* Let grid items shrink, so wide content scrolls instead of stretching the page */
@@ -258,3 +336,43 @@ textarea:focus-visible {
   .gp-pin2 svg, .gp-pin2-ring, .gp-unfold { animation: none; }
 }
 .gp-paper-map .leaflet-bottom { margin-bottom: 14px; }
+
+/* "EV Charging" header tag: black label with a small tail and a glass shine wiping across */
+.gp-tag {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: #fff;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  border-radius: 10px 10px 10px 0;
+  margin-bottom: 5px; /* room for the tail */
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  /* glass shine (a wide and a thin streak) over a black base */
+  background:
+    linear-gradient(105deg, transparent 10%, rgba(255, 255, 255, 0.06) 18%, rgba(255, 255, 255, 0.2) 32%, rgba(255, 255, 255, 0.06) 46%, transparent 52%, transparent 58%, rgba(255, 255, 255, 0.28) 63%, transparent 68%) no-repeat 0 0 / 45% 100%,
+    #000;
+  animation: gp-wipe 4.5s ease-in-out infinite alternate;
+}
+/* the tail under the bottom-left corner */
+.gp-tag::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -5px;
+  width: 8px;
+  height: 6px;
+  background: #000;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+@media (min-width: 1280px) { .gp-tag { letter-spacing: 0.08em; } }
+@keyframes gp-wipe {
+  0%, 8% { background-position: -15% 0, 0 0; }
+  92%, 100% { background-position: 115% 0, 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gp-tag { animation: none; }
+}

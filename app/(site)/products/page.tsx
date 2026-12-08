@@ -296,7 +296,8 @@ export default function ProductsPage() {
       try {
         setIsLoading(true);
         const data = await fetchProducts();
-        setAllProducts(data);
+        // EV products have their own page (/ev-products)
+        setAllProducts(data.filter((p: any) => p.productLine !== "ev"));
       } catch (err: any) {
         console.error("Failed to fetch products:", err);
         setError(
@@ -505,7 +506,7 @@ export default function ProductsPage() {
 
                     <div className="flex items-center justify-between pt-5 border-t line-rule">
                       <span className="inline-flex items-center justify-center px-5 h-8 rounded-full bg-surface border line-rule text-xs uppercase tracking-widest font-bold group-hover:bg-[#02d683] group-hover:border-[#02d683] group-hover:text-ink transition-colors">
-                        Inquire for order
+                        View product
                       </span>
                       <span className="w-8 h-8 rounded-full bg-surface border line-rule flex items-center justify-center group-hover:bg-[#02d683] group-hover:border-[#02d683] group-hover:text-ink transition-colors">
                         <svg

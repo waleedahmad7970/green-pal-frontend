@@ -4,6 +4,7 @@ export interface Inquiry {
   _id: string;
   user: any;
   product: any;
+  planTier?: any;
   productName: string;
   message: string;
   status: 'pending' | 'meeting_scheduled' | 'link_sent' | 'completed' | 'cancelled';

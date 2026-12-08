@@ -70,14 +70,20 @@ export default function ProfilePage() {
 
                         <div className="grid grid-cols-2 gap-3">
                             <Link
-                                href="/inquiries"
+                                href="/orders"
                                 className="flex items-center justify-center py-3 rounded-full bg-[#02d683] text-ink font-display font-bold text-sm hover:bg-[#02bc73] transition-colors"
+                            >
+                                My Orders
+                            </Link>
+                            <Link
+                                href="/inquiries"
+                                className="flex items-center justify-center py-3 rounded-full border line-rule text-ink dark:text-sand font-display font-bold text-sm hover:bg-[#02bc73] transition-colors"
                             >
                                 My Inquiries
                             </Link>
                             <button
                                 onClick={handleLogout}
-                                className="py-3 rounded-full border line-rule font-display font-bold text-sm text-red-500 hover:bg-red-500/10 transition-colors"
+                                className="col-span-2 py-3 rounded-full border line-rule font-display font-bold text-sm text-red-500 hover:bg-red-500/10 transition-colors"
                             >
                                 Sign out
                             </button>

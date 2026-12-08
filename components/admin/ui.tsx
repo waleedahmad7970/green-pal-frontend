@@ -12,9 +12,9 @@ export function StatCard({
   return (
     <div className="bg-sand/[0.04] border border-sand/10 rounded-xl p-6">
       <p className="text-sm text-sand/50 font-body mb-3">{label}</p>
-      <div className="flex items-end justify-between">
+      <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
         <span className="font-display text-3xl font-bold text-sand">{value}</span>
-        {delta && <span className="text-xs text-signal font-body">{delta}</span>}
+        {delta && <span className="text-xs text-signal font-body whitespace-nowrap">{delta}</span>}
       </div>
     </div>
   );

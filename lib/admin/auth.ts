@@ -8,6 +8,8 @@ interface AdminAuthState {
   token: string | null;
   user: any | null;
   setAuth: (token: string, user?: any) => void;
+  /** Refresh the saved account (role and permissions) without touching the token */
+  setUser: (user: any) => void;
   logout: () => void;
 }
 
@@ -24,6 +26,7 @@ export const useAdminAuth = create<AdminAuthState>()(
         }
         set({ isAuthed: true, token, user });
       },
+      setUser: (user: any) => set((s) => ({ user: { ...(s.user || {}), ...user } })),
       logout: () => {
         if (typeof window !== "undefined") {
           localStorage.removeItem("token");

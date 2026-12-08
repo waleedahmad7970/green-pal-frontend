@@ -1,6 +1,13 @@
+"use client";
+
 import React from "react";
+import { usePathname } from "next/navigation";
 
 export const WhatsAppFloatingButton: React.FC = () => {
+  const pathname = usePathname();
+  // the admin panel has its own tools; the chat button would cover the tables there
+  if (pathname?.startsWith("/admin")) return null;
+
   const whatsappMessage = encodeURIComponent(
     "Hello, I am looking to get more details about using or setting up a Greenpal station. Could you please guide me on how to get started?",
   );

@@ -4,6 +4,7 @@ import axios, {
   AxiosError,
 } from "axios";
 import toast from "react-hot-toast";
+import { useAdminAuth } from "@/lib/admin/auth";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
@@ -47,6 +48,16 @@ apiClient.interceptors.response.use(
     // Extract exact backend error message (e.g., "Invalid email or password")
     const errorMessage =
       error.response?.data?.message || error.message || "API Error";
+
+    // Token expired or account removed: log out. The admin panel then shows its login screen,
+    // and site pages that need a login (checkout, orders...) send the user to /login.
+    if (error.response?.status === 401 && error.config?.headers?.Authorization) {
+      if (useAdminAuth.getState().isAuthed) {
+        useAdminAuth.getState().logout();
+        toast.error("Your session has expired. Please log in again.", { id: "session-expired" });
+      }
+      return Promise.reject(errorMessage);
+    }
 
     // Automatically trigger error toast
     toast.error(errorMessage);

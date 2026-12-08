@@ -39,7 +39,7 @@ const dividers = [
 
 export default function HowItWorks() {
   return (
-    <section className="relative py-16 md:py-24 bg-surface">
+    <section id="how-it-works" className="relative py-16 md:py-24 bg-surface">
       <div className="container-edit">
         {/* One single light band holding all four steps */}
         <div className="relative overflow-hidden rounded-[2rem] bg-card text-ink border border-signal/60 ">

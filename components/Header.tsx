@@ -13,6 +13,8 @@ import lightGreen from "@/public/icons/lightGreen.svg";
 import Image from "next/image";
 import { lightLogo, logo, whiteLogo } from "@/public/icons";
 import { useAdminAuth } from "@/lib/admin/auth";
+import { useCartStore } from "@/lib/site/useCartStore";
+import { clearCartLocalOnly } from "@/lib/site/cartSync";
 
 const sectionLinks = [
   { label: "Elegance", href: "/#elegance" },
@@ -26,6 +28,7 @@ const pageLinks = [
   { label: "Home", href: "/" },
   { label: "Co-Invest", href: "/plans" },
   { label: "Products", href: "/products" },
+  { label: "EV Charging", href: "/ev-products", highlight: true },
   { label: "Franchise", href: "/franchise" },
   // { label: "Investment Plans", href: "/plans" },
   { label: "Events", href: "/event" },
@@ -37,6 +40,7 @@ const pageLinks = [
 // Links shown inside the user popup
 const accountLinks = [
   { label: "My Profile", href: "/profile" },
+  { label: "My Orders", href: "/orders" },
   { label: "My Inquiries", href: "/inquiries" },
 ];
 
@@ -56,10 +60,29 @@ const UserIcon = () => (
   </svg>
 );
 
+const CartIcon = () => (
+  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+    <path
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 00-16.536-1.84M7.5 14.25L5.106 5.272M6 20.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm12.75 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0z"
+    />
+  </svg>
+);
+
+/** Charging bolt icon for the "EV Charging" tag */
+const ChargeIcon = ({ className = "w-3.5 h-3.5" }: { className?: string }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+    <path d="M13.5 2 4 13.5h6.5L9.5 22 20 10h-6.6l.1-8z" />
+  </svg>
+);
+
 export default function Header() {
   const { theme, toggleTheme } = useThemeStore();
   const { menuOpen, setMenuOpen } = useNavStore();
   const { isAuthed, user, logout } = useAdminAuth();
+  const cartItems = useCartStore((s) => s.items);
+  const cartQty = cartItems.reduce((n, i) => n + i.quantity, 0);
   const [scrolled, setScrolled] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -120,6 +143,8 @@ export default function Header() {
     setUserMenuOpen(false);
     setMenuOpen(false);
     await logout?.();
+    // Keep the saved cart on the server, but do not leave it in this browser (shared computers)
+    clearCartLocalOnly();
     router.push("/");
   };
 
@@ -127,7 +152,7 @@ export default function Header() {
     <header
       className={`fixed top-0 left-0 right-0 z-[1000] transition-colors duration-500 ${
         scrolled || pathname !== "/"
-          ? "bg-surface/85 backdrop-blur-md"
+          ? "bg-surface/95 md:bg-surface/85 md:backdrop-blur-md"
           : "bg-transparent"
       }`}
     >
@@ -148,27 +173,53 @@ export default function Header() {
         </Link>
         {/* ------------------------- */}
 
-        <nav className="hidden lg:flex items-center gap-8">
-          {visibleLinks.map((l) => (
+        <nav className="hidden lg:flex items-center gap-2 xl:gap-6 2xl:gap-8">
+          {visibleLinks.map((l) =>
+            "highlight" in l && l.highlight ? (
+              <Link
+                key={l.href}
+                href={l.href}
+                aria-current={pathname === l.href ? "page" : undefined}
+                className="gp-tag px-2.5 xl:px-3 py-1.5 font-body text-[11px] xl:text-xs"
+              >
+                <ChargeIcon className="hidden xl:block w-3.5 h-3.5" />
+                {l.label}
+              </Link>
+            ) : (
             <Link
               key={l.href}
               href={l.href}
-              className={`font-body text-sm transition-colors duration-300 ${
+              className={`font-body text-[13px] xl:text-sm whitespace-nowrap transition-colors duration-300 ${
                 pathname === l.href ? "accent" : "text-muted hover:text-current"
               }`}
             >
               {l.label}
             </Link>
-          ))}
+            ),
+          )}
         </nav>
 
         <div className="flex items-center gap-4">
           {/* Talk to Sales Button - Desktop */}
           <Link
             href="/contact"
-            className="hidden lg:flex items-center justify-center px-5 py-2 text-sm font-medium rounded-full bg-black text-white dark:bg-white dark:text-black hover:opacity-80 transition-opacity duration-300"
+            className="hidden lg:flex items-center justify-center px-4 xl:px-5 py-2 text-sm font-medium whitespace-nowrap rounded-full bg-black text-white dark:bg-white dark:text-black hover:opacity-80 transition-opacity duration-300"
           >
             Talk to Sales
+          </Link>
+
+          {/* ---------- CART ---------- */}
+          <Link
+            href="/cart"
+            aria-label={mounted && cartQty > 0 ? `Cart, ${cartQty} items` : "Cart"}
+            className="relative w-9 h-9 rounded-full border line-rule bg-[rgb(var(--bg)/0.7)] backdrop-blur-md flex items-center justify-center hover:opacity-80 transition-opacity"
+          >
+            <CartIcon />
+            {mounted && cartQty > 0 && (
+              <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#02d683] text-ink text-[10px] font-bold flex items-center justify-center">
+                {cartQty > 99 ? "99+" : cartQty}
+              </span>
+            )}
           </Link>
 
           {/* ---------- USER ICON + POPUP ---------- */}
@@ -178,7 +229,7 @@ export default function Header() {
             <Link
               href="/login" // ⚠️ adjust to your login route
               aria-label="Sign in"
-              className="w-9 h-9 rounded-full border line-rule flex items-center justify-center hover:opacity-80 transition-opacity"
+              className="w-9 h-9 rounded-full border line-rule bg-[rgb(var(--bg)/0.7)] backdrop-blur-md flex items-center justify-center hover:opacity-80 transition-opacity"
             >
               <UserIcon />
             </Link>
@@ -189,7 +240,7 @@ export default function Header() {
                 aria-expanded={userMenuOpen}
                 aria-haspopup="menu"
                 onClick={() => setUserMenuOpen((v) => !v)}
-                className="relative w-9 h-9 rounded-full border line-rule flex items-center justify-center hover:opacity-80 transition-opacity"
+                className="relative w-9 h-9 rounded-full border line-rule bg-[rgb(var(--bg)/0.7)] backdrop-blur-md flex items-center justify-center hover:opacity-80 transition-opacity"
               >
                 <UserIcon />
                 <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#02d683] border-2 border-[var(--surface,#fff)]" />
@@ -285,16 +336,29 @@ export default function Header() {
             className="lg:hidden overflow-hidden bg-surface border-t line-rule"
           >
             <nav className="container-edit flex flex-col py-6 gap-5">
-              {visibleLinks.map((l) => (
-                <Link
-                  key={l.href}
-                  href={l.href}
-                  onClick={() => setMenuOpen(false)}
-                  className="font-display text-2xl font-medium text-left"
-                >
-                  {l.label}
-                </Link>
-              ))}
+              {visibleLinks.map((l) =>
+                "highlight" in l && l.highlight ? (
+                  <Link
+                    key={l.href}
+                    href={l.href}
+                    onClick={() => setMenuOpen(false)}
+                    aria-current={pathname === l.href ? "page" : undefined}
+                    className="gp-tag self-start px-4 py-2 font-display text-xl"
+                  >
+                    <ChargeIcon className="w-5 h-5" />
+                    {l.label}
+                  </Link>
+                ) : (
+                  <Link
+                    key={l.href}
+                    href={l.href}
+                    onClick={() => setMenuOpen(false)}
+                    className="font-display text-2xl font-medium text-left"
+                  >
+                    {l.label}
+                  </Link>
+                ),
+              )}
 
               {/* Talk to Sales Button - Mobile */}
               <div className="pt-4 mt-2 border-t line-rule">
