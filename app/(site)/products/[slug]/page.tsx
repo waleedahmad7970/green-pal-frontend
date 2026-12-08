@@ -1,13 +1,13 @@
 "use client";
 
 import { Product } from "@/lib/admin/types";
-import { canBuyProduct, discountOf, fetchProducts, installOfferOf } from "@/lib/site/services/productService";
+import { canBuyProduct, colorChoicesOf, discountOf, fetchProducts, installOfferOf } from "@/lib/site/services/productService";
 import Link from "next/link";
 import { notFound, useParams, useRouter, usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAdminAuth } from "@/lib/admin/auth";
 import { useUserInquiryStore } from "@/lib/site/useUserInquiryStore";
-import { MAX_QTY, useCartStore } from "@/lib/site/useCartStore";
+import { MAX_QTY, cartTotal, lineKey, useCartStore } from "@/lib/site/useCartStore";
 import toast from "react-hot-toast";
 import { CalendarCheck, Check, ChevronRight, Lock, MessageSquare, Minus, Plus, Tag, Wrench } from "lucide-react";
 
@@ -17,6 +17,18 @@ const NO_IMAGE =
   "data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'%3E%3Crect width='400' height='400' fill='%23f3f4f6'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-size='24' fill='%239ca3af'%3ENo Image%3C/text%3E%3C/svg%3E";
 
 const cad = (n: number) => `$${n.toLocaleString("en-CA", { minimumFractionDigits: 2 })}`;
+// Dot colour for a colour name: a few product finishes by hand, otherwise the CSS colour of that name
+const SWATCH: Record<string, string> = {
+  silver: "#c0c4c8",
+  graphite: "#3a3d40",
+  "space gray": "#5b5e62",
+  "space grey": "#5b5e62",
+  gold: "#d4af37",
+  "rose gold": "#e0b0a0",
+  champagne: "#e8d9b5",
+};
+const swatchOf = (name: string) => SWATCH[name.toLowerCase()] || name.toLowerCase().replace(/\s+/g, "");
+
 const hrefOf = (p: Product) => `/products/${encodeURIComponent(p.model.toLowerCase())}`;
 
 /** Specification rows: EV products use the filter tags the admin entered, power stations their fixed fields */
@@ -72,9 +84,13 @@ export default function ProductDetailPage() {
   const [inquiryText, setInquiryText] = useState("");
   const [showInquiryForm, setShowInquiryForm] = useState(false);
   const addToCart = useCartStore((s) => s.addItem);
+  const setCartQuantity = useCartStore((s) => s.setQuantity);
+  const setCartInstallation = useCartStore((s) => s.setInstallation);
+  const cartItems = useCartStore((s) => s.items);
   const [qty, setQty] = useState(1);
   const [addInstall, setAddInstall] = useState(false);
-  const [tab, setTab] = useState("overview");
+  const [tab, setTab] = useState("description");
+  const [color, setColor] = useState("");
 
   // Fetch the products from the backend and find the matching model
   useEffect(() => {
@@ -122,11 +138,18 @@ export default function ProductDetailPage() {
   // Installation service, when the admin switched it on for this product
   const installOffer = installOfferOf(product);
   const withInstall = !!installOffer && (installOffer.required || addInstall);
+  // Colours the customer picks from (buyable products); the first one is chosen until they pick another
+  const colors = canBuy ? colorChoicesOf(product as any) : [];
+  const chosenColor = colors.find((c) => c === color) || colors[0] || "";
   const rows = specRows(product);
-  const keySpecs = rows.filter((r) => String(r.value).length <= 24 && !["--", "N/A", "—"].includes(String(r.value))).slice(0, 4);
+  const keySpecs = rows
+    .filter((r) => String(r.value).length <= 24 && !["--", "N/A", "—"].includes(String(r.value)))
+    .filter((r) => !(colors.length > 0 && r.label === "Color")) // shown as colour buttons instead
+    .slice(0, 4);
   const listHref = isEv ? "/ev-products" : "/products";
 
   const tabs = [
+    { key: "description", label: "Description" },
     { key: "overview", label: "Overview" },
     { key: "specs", label: "Specifications" },
     ...(installOffer ? [{ key: "install", label: "Installation" }] : []),
@@ -143,6 +166,15 @@ export default function ProductDetailPage() {
     { q: "I have a question that's not answered here.", a: "Talk to our sales team through the contact page and we will help you pick the right product." },
   ];
 
+  // Description tab: the admin's text split into paragraphs at empty lines;
+  // products without one show their name and short feature text instead
+  const descriptionParts = (product.description?.trim()
+    ? product.description.split(/\n\s*\n/)
+    : [product.productName, product.functionalCharacteristics]
+  )
+    .map((s) => (s || "").trim())
+    .filter(Boolean);
+
   const handleAdd = () => {
     addToCart(
       {
@@ -153,12 +185,44 @@ export default function ProductDetailPage() {
         price,
         installation: installOffer,
         withInstallation: withInstall,
+        color: chosenColor,
+        colors,
       },
       qty,
     );
-    toast.success(withInstall ? `${product.model} with installation added to cart` : `${product.model} added to cart`);
+    const name = chosenColor ? `${product.model} (${chosenColor})` : product.model;
+    toast.success(withInstall ? `${name} with installation added to cart` : `${name} added to cart`);
     setQty(1);
     setAddInstall(false);
+  };
+
+  // What this choice costs: price x quantity, plus installation when chosen
+  const lineTotal = cartTotal([
+    { productId: "", model: "", name: "", image: "", price, quantity: qty, installation: installOffer, withInstallation: withInstall },
+  ]);
+
+  // Buy now: this product and colour goes in the cart with exactly the chosen quantity, then to checkout.
+  // (Anything else already in the cart is paid together; checkout asks for a login if needed.)
+  const handleBuyNow = () => {
+    const line = {
+      productId: product._id as string,
+      model: product.model,
+      name: product.productName,
+      image: product.image,
+      price,
+      installation: installOffer,
+      withInstallation: withInstall,
+      color: chosenColor,
+      colors,
+    };
+    const key = lineKey(line);
+    if (cartItems.some((i) => lineKey(i) === key)) {
+      setCartQuantity(key, qty);
+      setCartInstallation(key, withInstall);
+    } else {
+      addToCart(line, qty);
+    }
+    router.push("/checkout");
   };
 
   const submitInquiry = async () => {
@@ -266,6 +330,40 @@ export default function ProductDetailPage() {
                   )}
                 </div>
 
+                {/* Colour */}
+                {colors.length > 0 && (
+                  <fieldset className="mt-5">
+                    <legend className="font-body text-sm font-bold text-[rgb(var(--fg))]">
+                      Color <span className="font-normal text-muted">— {chosenColor} selected</span>
+                    </legend>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {colors.map((c) => {
+                        const on = c === chosenColor;
+                        return (
+                          <button
+                            key={c}
+                            type="button"
+                            aria-pressed={on}
+                            onClick={() => setColor(c)}
+                            className={`inline-flex h-11 items-center gap-2 rounded-xl border px-4 font-body text-sm transition-colors ${
+                              on
+                                ? "border-[#02d683] bg-[#02d683]/10 font-bold text-[rgb(var(--fg))]"
+                                : "line-rule bg-card text-[rgb(var(--fg))] hover:border-[#02d683]"
+                            }`}
+                          >
+                            <span
+                              aria-hidden
+                              className="h-4 w-4 shrink-0 rounded-full border border-black/15"
+                              style={{ background: swatchOf(c) }}
+                            />
+                            {c}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
+                )}
+
                 {/* Installation */}
                 {installOffer && (
                   <label
@@ -341,6 +439,13 @@ export default function ProductDetailPage() {
                     {withInstall ? "Add to cart with installation" : "Add to cart"}
                   </button>
                 </div>
+                <button
+                  type="button"
+                  onClick={handleBuyNow}
+                  className="mt-3 h-12 inline-flex items-center justify-center rounded-full bg-[#171716] border border-white/15 px-5 font-display font-bold text-sm md:text-base text-white hover:scale-[1.02] transition-transform shadow-md"
+                >
+                  Buy now · {cad(lineTotal)}
+                </button>
                 <Link
                   href="/contact"
                   className="mt-3 h-12 inline-flex items-center justify-center gap-2 rounded-full border line-rule bg-card font-display font-bold text-sm md:text-base text-[rgb(var(--fg))] hover:border-[#02d683] transition-colors"
@@ -442,6 +547,20 @@ export default function ProductDetailPage() {
           </div>
 
           <div role="tabpanel" className="pt-6">
+            {tab === "description" && (
+              <div className="max-w-3xl space-y-4 font-body text-base text-muted leading-relaxed">
+                {descriptionParts.length > 0 ? (
+                  descriptionParts.map((part, i) => (
+                    <p key={i} className="whitespace-pre-line">
+                      {part}
+                    </p>
+                  ))
+                ) : (
+                  <p>No description yet. Talk to our sales team for more details about this product.</p>
+                )}
+              </div>
+            )}
+
             {tab === "overview" && (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 {(rows.length ? rows.slice(0, 3) : [{ label: product.model, value: product.productName }]).map((r) => (

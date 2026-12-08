@@ -32,6 +32,7 @@ const emptyProduct = {
   certification: "",
   safetyPerformance: "",
   functionalCharacteristics: "",
+  description: "",
   size: "",
   weight: "",
   packageSize: "",
@@ -212,6 +213,7 @@ export default function AdminProductsPage() {
       protection: product.protection?.join(", ") || "",
       productLine: product.productLine || "power",
       badge: product.badge || "",
+      description: product.description || "",
       compareAtPrice: product.compareAtPrice || "",
       attributes: Array.isArray(product.attributes) ? product.attributes.map((x: any) => ({ group: x.group || "", value: x.value || "" })) : [],
       installation: {
@@ -262,6 +264,7 @@ export default function AdminProductsPage() {
       price: values.price === "" || values.price == null ? 0 : Number(values.price),
       compareAtPrice: Number(values.compareAtPrice) || 0,
       badge: (values.badge || "").trim(),
+      description: (values.description || "").trim(),
       attributes: (values.attributes || [])
         .map((x: any) => ({ group: (x.group || "").trim(), value: (x.value || "").trim() }))
         .filter((x: any) => x.group && x.value),
@@ -535,6 +538,22 @@ export default function AdminProductsPage() {
                         <ErrorMessage name="image" component="div" className="text-red-400 text-xs mt-1" />
                       </div>
                     </div>
+
+                    <div className="space-y-1 mt-4">
+                      <label htmlFor="product-description" className="text-[10px] text-sand/60 font-body uppercase tracking-wider">
+                        Description (shown in the Description tab on the product page)
+                      </label>
+                      <Field
+                        as="textarea"
+                        id="product-description"
+                        name="description"
+                        rows={6}
+                        maxLength={5000}
+                        placeholder={"What the product is, who it is for and what makes it good.\nLeave an empty line to start a new paragraph."}
+                        className="w-full bg-black/20 border border-sand/10 rounded-lg px-3 py-2 text-sand text-sm font-body focus:border-signal outline-none transition-colors resize-y"
+                      />
+                      <p className="text-[11px] text-sand/40 font-body text-right">{(values.description || "").length} / 5000</p>
+                    </div>
                   </div>
 
                   <div>
@@ -542,7 +561,7 @@ export default function AdminProductsPage() {
                       Technical Specs
                     </h4>
                     <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                      {renderField("colors", "Colors (Comma separated) *", "text", "Yellow, Black, Gray")}
+                      {renderField("colors", "Colors customers can pick (comma separated) *", "text", "Black, Red, Silver")}
                       {renderField("capacity", "Capacity *", "text", "6000mAh")}
                       {renderField("inputOutput", "Input/Output", "text", "5V/2A (Max)")}
                       {renderField("shellMaterial", "Shell Material", "text", "V0 Fireproof")}

@@ -17,12 +17,13 @@ import {
 } from "lucide-react";
 import {
   canBuyProduct,
+  colorChoicesOf,
   discountOf,
   fetchProducts,
   installOfferOf,
   type Product,
 } from "@/lib/site/services/productService";
-import { MAX_QTY, cartTotal, useCartStore } from "@/lib/site/useCartStore";
+import { MAX_QTY, cartTotal, lineKey, useCartStore } from "@/lib/site/useCartStore";
 import { scrollToTarget } from "@/lib/lenisStore";
 import EvHeroCarousel from "@/components/ev/EvHeroCarousel";
 import {
@@ -141,9 +142,9 @@ export default function EvProductsPage() {
   const setCartQuantity = useCartStore((s) => s.setQuantity);
   const setCartInstallation = useCartStore((s) => s.setInstallation);
   const cartItems = useCartStore((s) => s.items);
-  // how many of a product are in the cart (0 until the saved cart is loaded in the browser)
+  // how many of a product are in the cart, all colours together (0 until the saved cart is loaded in the browser)
   const inCart = (p: EvProduct) =>
-    urlReady ? cartItems.find((i) => i.productId === p._id)?.quantity || 0 : 0;
+    urlReady ? cartItems.filter((i) => i.productId === p._id).reduce((s, i) => s + i.quantity, 0) : 0;
 
   useEffect(() => {
     const u = readUrl();
@@ -364,9 +365,18 @@ export default function EvProductsPage() {
     setDetail(p);
   };
 
-  // Put the product in the cart (with its installation offer, if any)
+  // Products with more than one colour are added from the details page, where the colour is picked
+  const mustPickColor = (p: EvProduct) => {
+    if (colorChoicesOf(p).length < 2) return false;
+    toast("Choose a colour first");
+    router.push(`/products/${encodeURIComponent(p.model.toLowerCase())}`);
+    return true;
+  };
+
+  // Put the product in the cart (with its installation offer, if any, and its only colour)
   const addLine = (p: EvProduct, quantity: number, wantInstall: boolean) => {
     const offer = installOfferOf(p);
+    const colors = colorChoicesOf(p);
     addToCart(
       {
         productId: p._id as string,
@@ -376,12 +386,15 @@ export default function EvProductsPage() {
         price: priceOf(p),
         installation: offer,
         withInstallation: !!offer && (offer.required || wantInstall),
+        color: colors[0] || "",
+        colors,
       },
       quantity,
     );
   };
 
   const quickAdd = (p: EvProduct, quantity = 1, wantInstall = false) => {
+    if (mustPickColor(p)) return;
     addLine(p, quantity, wantInstall);
     toast.success(`${p.productName} added to cart`);
   };
@@ -389,13 +402,11 @@ export default function EvProductsPage() {
   // Buy now: put exactly the chosen quantity of this product in the cart, then go to checkout.
   // (Anything already in the cart is paid for together; the checkout page asks for a login if needed.)
   const buyNow = (p: EvProduct, quantity: number, wantInstall: boolean) => {
-    if (inCart(p) > 0) {
-      setCartQuantity(p._id as string, quantity);
-      if (hasInstall(p))
-        setCartInstallation(
-          p._id as string,
-          !!p.installation?.required || wantInstall,
-        );
+    if (mustPickColor(p)) return;
+    const key = lineKey({ productId: p._id as string, color: colorChoicesOf(p)[0] || "" });
+    if (cartItems.some((i) => lineKey(i) === key)) {
+      setCartQuantity(key, quantity);
+      if (hasInstall(p)) setCartInstallation(key, !!p.installation?.required || wantInstall);
     } else {
       addLine(p, quantity, wantInstall);
     }

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAdminAuth } from "@/lib/admin/auth";
-import { cartCount, cartTotal, hasInstallation, installationCost, useCartStore } from "@/lib/site/useCartStore";
+import { cartCount, cartTotal, hasInstallation, installationCost, lineKey, needsColor, useCartStore } from "@/lib/site/useCartStore";
 import { createEmbeddedCheckout } from "@/lib/site/services/cart";
 import { getStripe } from "@/lib/stripe/client";
 
@@ -22,16 +22,19 @@ export default function CheckoutPage() {
 
   useEffect(() => setMounted(true), []);
 
-  // Must be logged in and have items; otherwise go back
+  // A cart line still waiting for its colour is fixed on the cart page first
+  const missingColor = items.some(needsColor);
+
+  // Must be logged in and have items with their colours chosen; otherwise go back
   useEffect(() => {
     if (!mounted) return;
     if (!isAuthed) router.replace(`/login?redirect=${encodeURIComponent("/checkout")}`);
-    else if (items.length === 0) router.replace("/cart");
-  }, [mounted, isAuthed, items.length, router]);
+    else if (items.length === 0 || missingColor) router.replace("/cart");
+  }, [mounted, isAuthed, items.length, missingColor, router]);
 
   // Create the payment session once and load Stripe's form into this page
   useEffect(() => {
-    if (!mounted || !isAuthed || items.length === 0 || started.current) return;
+    if (!mounted || !isAuthed || items.length === 0 || missingColor || started.current) return;
     started.current = true;
     let embedded: { destroy: () => void } | null = null;
     let cancelled = false;
@@ -102,10 +105,12 @@ export default function CheckoutPage() {
             <h2 className="font-display font-bold text-xl mb-5">Order summary ({cartCount(items)} items)</h2>
             <ul className="space-y-3 font-body text-sm">
               {items.map((i) => (
-                <li key={i.productId}>
+                <li key={lineKey(i)}>
                   <div className="flex justify-between gap-4">
                     <span>
-                      {i.name} <span className="text-muted">× {i.quantity}</span>
+                      {i.name}
+                      {i.color && <span className="text-muted"> · {i.color}</span>}{" "}
+                      <span className="text-muted">× {i.quantity}</span>
                     </span>
                     <span>{money(i.price * i.quantity)}</span>
                   </div>

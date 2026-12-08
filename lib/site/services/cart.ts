@@ -4,7 +4,12 @@ import { hasInstallation, type CartItem } from "@/lib/site/useCartStore";
 // Only ids, quantities and the "add installation" choice are sent. All prices are decided by the server.
 /** What the server needs for each cart line: ids, quantities and the installation choice. Prices are decided by the server. */
 export const toPayload = (items: CartItem[]) =>
-  items.map((i) => ({ productId: i.productId, quantity: i.quantity, withInstallation: hasInstallation(i) }));
+  items.map((i) => ({
+    productId: i.productId,
+    quantity: i.quantity,
+    withInstallation: hasInstallation(i),
+    color: i.color || "",
+  }));
 
 export async function startCartCheckout(items: CartItem[]): Promise<string> {
   const data: any = await apiClient.post("/payments/cart-checkout", {

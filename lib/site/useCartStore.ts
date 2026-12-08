@@ -20,57 +20,69 @@ export interface CartItem {
   quantity: number;
   installation?: InstallationOffer | null; // what the product offers; display only, like price
   withInstallation?: boolean; // the customer chose to add it
+  color?: string; // colour the customer chose ("" = none chosen / product has no colours)
+  colors?: string[]; // colours the product offers; display only
 }
 
 export const MAX_QTY = 100;
 
+/** One cart line per product and colour */
+export const lineKey = (i: Pick<CartItem, "productId" | "color">) =>
+  `${i.productId}|${(i.color || "").trim().toLowerCase()}`;
+
+/** True when the line still needs a colour before checkout */
+export const needsColor = (i: CartItem) => (i.colors?.length || 0) > 1 && !i.color;
+
 interface CartState {
   items: CartItem[];
   addItem: (item: Omit<CartItem, "quantity">, quantity?: number) => void;
-  setQuantity: (productId: string, quantity: number) => void;
-  setInstallation: (productId: string, on: boolean) => void;
-  removeItem: (productId: string) => void;
+  setQuantity: (key: string, quantity: number) => void;
+  setInstallation: (key: string, on: boolean) => void;
+  /** Change the colour of a line; joins another line that already has that colour */
+  setColor: (key: string, color: string) => void;
+  removeItem: (key: string) => void;
   clear: () => void;
   replaceAll: (items: CartItem[]) => void;
 }
 
 const clampQty = (q: number) => Math.max(1, Math.min(MAX_QTY, Math.floor(q) || 1));
 
+// Put `item` into `items`, adding to the line with the same product and colour when there is one
+const mergeLine = (items: CartItem[], item: CartItem): CartItem[] => {
+  const key = lineKey(item);
+  if (!items.some((i) => lineKey(i) === key)) return [...items, { ...item, quantity: clampQty(item.quantity) }];
+  return items.map((i) =>
+    lineKey(i) === key
+      ? {
+          ...i,
+          ...item,
+          withInstallation: !!(i.withInstallation || item.withInstallation),
+          quantity: clampQty(i.quantity + item.quantity),
+        }
+      : i,
+  );
+};
+
 export const useCartStore = create<CartState>()(
   persist(
     (set) => ({
       items: [],
-      addItem: (item, quantity = 1) =>
+      addItem: (item, quantity = 1) => set((state) => ({ items: mergeLine(state.items, { ...item, quantity }) })),
+      setQuantity: (key, quantity) =>
+        set((state) => ({
+          items: state.items.map((i) => (lineKey(i) === key ? { ...i, quantity: clampQty(quantity) } : i)),
+        })),
+      setInstallation: (key, on) =>
+        set((state) => ({
+          items: state.items.map((i) => (lineKey(i) === key ? { ...i, withInstallation: on } : i)),
+        })),
+      setColor: (key, color) =>
         set((state) => {
-          const existing = state.items.find((i) => i.productId === item.productId);
-          if (existing) {
-            return {
-              items: state.items.map((i) =>
-                i.productId === item.productId
-                  ? {
-                      ...i,
-                      ...item,
-                      withInstallation: !!(i.withInstallation || item.withInstallation),
-                      quantity: clampQty(i.quantity + quantity),
-                    }
-                  : i,
-              ),
-            };
-          }
-          return { items: [...state.items, { ...item, quantity: clampQty(quantity) }] };
+          const line = state.items.find((i) => lineKey(i) === key);
+          if (!line) return state;
+          return { items: mergeLine(state.items.filter((i) => i !== line), { ...line, color }) };
         }),
-      setQuantity: (productId, quantity) =>
-        set((state) => ({
-          items: state.items.map((i) =>
-            i.productId === productId ? { ...i, quantity: clampQty(quantity) } : i,
-          ),
-        })),
-      setInstallation: (productId, on) =>
-        set((state) => ({
-          items: state.items.map((i) => (i.productId === productId ? { ...i, withInstallation: on } : i)),
-        })),
-      removeItem: (productId) =>
-        set((state) => ({ items: state.items.filter((i) => i.productId !== productId) })),
+      removeItem: (key) => set((state) => ({ items: state.items.filter((i) => lineKey(i) !== key) })),
       clear: () => set({ items: [] }),
       replaceAll: (items) => set({ items }),
     }),

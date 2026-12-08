@@ -24,6 +24,8 @@ export interface Product {
     certification: string;
     safetyPerformance: string;
     functionalCharacteristics: string;
+    /** Long text for the Description tab on the product page */
+    description?: string;
     size: string;
     weight: string;
     packageSize: string;
@@ -69,6 +71,15 @@ export function installOfferOf(p: StoreFields): InstallationOffer | null {
         required: !!ins.required,
         description: ins.description || "",
     };
+}
+
+/** Colours the customer can choose from (blank and repeated names removed); same rule as the server */
+export function colorChoicesOf(p: { colors?: string[] | string }): string[] {
+    const list = Array.isArray(p.colors) ? p.colors : typeof p.colors === "string" ? p.colors.split(",") : [];
+    const seen = new Set<string>();
+    return list
+        .map((c) => String(c || "").trim())
+        .filter((c) => c && !seen.has(c.toLowerCase()) && !!seen.add(c.toLowerCase()));
 }
 
 /** Percent off when an old price higher than the price is set, else 0 */

@@ -11,7 +11,9 @@ import {
   hasInstallation,
   installationCost,
   installationTotal,
+  lineKey,
   MAX_QTY,
+  needsColor,
   useCartStore,
 } from "@/lib/site/useCartStore";
 
@@ -60,7 +62,7 @@ function QtyInput({
 export default function CartPage() {
   const router = useRouter();
   const { isAuthed } = useAdminAuth();
-  const { items, setQuantity, setInstallation, removeItem, clear } = useCartStore();
+  const { items, setQuantity, setInstallation, setColor, removeItem, clear } = useCartStore();
   const [mounted, setMounted] = useState(false);
   const [paying, setPaying] = useState(false);
 
@@ -69,6 +71,12 @@ export default function CartPage() {
 
   const handleCheckout = async () => {
     if (items.length === 0 || paying) return;
+
+    const noColor = items.find(needsColor);
+    if (noColor) {
+      toast.error(`Please choose a colour for ${noColor.model}`);
+      return;
+    }
 
     // Not logged in: go to login, then come straight back to the cart
     if (!isAuthed) {
@@ -124,7 +132,7 @@ export default function CartPage() {
             <ul className="lg:col-span-8 space-y-4">
               {items.map((item) => (
                 <li
-                  key={item.productId}
+                  key={lineKey(item)}
                   className="border line-rule bg-card rounded-3xl p-4 sm:p-5 flex gap-4 sm:gap-6"
                 >
                   <Link
@@ -148,6 +156,32 @@ export default function CartPage() {
                         <p className="font-body text-sm text-muted line-clamp-2">
                           {item.name}
                         </p>
+                        {(item.colors?.length || 0) > 1 ? (
+                          <label className="mt-2 inline-flex items-center gap-2 font-body text-sm">
+                            <span className="text-muted">Color</span>
+                            <select
+                              aria-label={`Color of ${item.model}`}
+                              value={item.color || ""}
+                              onChange={(e) => setColor(lineKey(item), e.target.value)}
+                              className={`bg-surface border rounded-lg px-2 py-1 text-sm outline-none focus:border-[#02d683] ${
+                                needsColor(item) ? "border-red-500" : "line-rule"
+                              }`}
+                            >
+                              {!item.color && <option value="">Choose a colour</option>}
+                              {item.colors!.map((c) => (
+                                <option key={c} value={c}>
+                                  {c}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        ) : (
+                          item.color && (
+                            <p className="mt-1 font-body text-sm">
+                              <span className="text-muted">Color:</span> {item.color}
+                            </p>
+                          )
+                        )}
                       </div>
                       <p className="font-display font-bold whitespace-nowrap">
                         {money(item.price * item.quantity)}
@@ -166,7 +200,7 @@ export default function CartPage() {
                             aria-label={`Installation for ${item.model}`}
                             checked={hasInstallation(item)}
                             disabled={item.installation.required}
-                            onChange={(e) => setInstallation(item.productId, e.target.checked)}
+                            onChange={(e) => setInstallation(lineKey(item), e.target.checked)}
                             className="h-4 w-4 accent-[#02d683] shrink-0"
                           />
                           <span className="font-body text-sm truncate">
@@ -191,8 +225,8 @@ export default function CartPage() {
                           aria-label={`Decrease quantity of ${item.model}`}
                           onClick={() =>
                             item.quantity > 1
-                              ? setQuantity(item.productId, item.quantity - 1)
-                              : removeItem(item.productId)
+                              ? setQuantity(lineKey(item), item.quantity - 1)
+                              : removeItem(lineKey(item))
                           }
                           className="w-9 h-9 flex items-center justify-center text-lg hover:text-[#02d683]"
                         >
@@ -201,13 +235,13 @@ export default function CartPage() {
                         <QtyInput
                           label={`Quantity of ${item.model}`}
                           value={item.quantity}
-                          onCommit={(n) => setQuantity(item.productId, n)}
+                          onCommit={(n) => setQuantity(lineKey(item), n)}
                         />
                         <button
                           type="button"
                           aria-label={`Increase quantity of ${item.model}`}
                           onClick={() =>
-                            setQuantity(item.productId, item.quantity + 1)
+                            setQuantity(lineKey(item), item.quantity + 1)
                           }
                           disabled={item.quantity >= MAX_QTY}
                           className="w-9 h-9 flex items-center justify-center text-lg hover:text-[#02d683] disabled:opacity-40"
@@ -221,7 +255,7 @@ export default function CartPage() {
                         </span>
                         <button
                           type="button"
-                          onClick={() => removeItem(item.productId)}
+                          onClick={() => removeItem(lineKey(item))}
                           className="font-body text-sm text-red-500 hover:underline"
                         >
                           Remove

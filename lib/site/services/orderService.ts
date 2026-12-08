@@ -11,6 +11,7 @@ export interface MyOrder {
     quantity?: number;
     installationPriceType?: string;
     installationTotal?: number;
+    color?: string;
   }[];
   quantity: number;
   total: number;

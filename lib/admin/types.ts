@@ -107,6 +107,8 @@ export interface Product {
   workingHumidity: string;
   paymentMethods: string[];
   functionalCharacteristics: string;
+  /** Long text for the Description tab on the product page */
+  description?: string;
   weight: string;
   singleGrossWeight: string;
   packageSize: string;

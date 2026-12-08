@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import axios from "axios";
 import { useAdminAuth } from "@/lib/admin/auth";
-import { CartItem, hasInstallation, useCartStore } from "@/lib/site/useCartStore";
+import { CartItem, hasInstallation, lineKey, useCartStore } from "@/lib/site/useCartStore";
 import { toPayload } from "@/lib/site/services/cart";
 
 // Plain client on purpose: the shared apiClient shows a toast for every PUT.
@@ -86,11 +86,11 @@ async function pushCart(items: CartItem[]): Promise<CartItem[] | null> {
 
 // First sync after a login: combine what the guest added with what was saved (higher quantity wins)
 const mergeCarts = (server: CartItem[], local: CartItem[]): CartItem[] => {
-  const map = new Map(server.map((i) => [i.productId, i]));
+  const map = new Map(server.map((i) => [lineKey(i), i]));
   for (const l of local) {
-    const s = map.get(l.productId);
+    const s = map.get(lineKey(l));
     map.set(
-      l.productId,
+      lineKey(l),
       s
         ? {
             ...s,
@@ -107,8 +107,9 @@ const sameItems = (a: CartItem[], b: CartItem[]) =>
   a.length === b.length &&
   a.every(
     (x, i) =>
-      x.productId === b[i].productId &&
+      lineKey(x) === lineKey(b[i]) &&
       x.quantity === b[i].quantity &&
+      JSON.stringify(x.colors ?? []) === JSON.stringify(b[i].colors ?? []) &&
       x.price === b[i].price &&
       hasInstallation(x) === hasInstallation(b[i]) &&
       JSON.stringify(x.installation ?? null) === JSON.stringify(b[i].installation ?? null),

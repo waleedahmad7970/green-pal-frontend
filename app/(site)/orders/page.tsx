@@ -149,7 +149,11 @@ export default function MyOrdersPage() {
                           <div className="flex items-center justify-between gap-4">
                             <div className="min-w-0">
                               <p className="font-body text-sm truncate">{l.name || "Greenpal Product"}</p>
-                              {l.model && <p className="font-body text-xs text-muted">Model {l.model}</p>}
+                              {(l.model || l.color) && (
+                                <p className="font-body text-xs text-muted">
+                                  {[l.model && `Model ${l.model}`, l.color && `Color: ${l.color}`].filter(Boolean).join(" · ")}
+                                </p>
+                              )}
                             </div>
                             <p className="font-body text-sm text-muted shrink-0">
                               {l.quantity ?? 1} × {money(l.unitPrice ?? 0)}
