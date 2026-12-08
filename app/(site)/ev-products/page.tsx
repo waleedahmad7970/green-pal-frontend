@@ -82,6 +82,9 @@ function SkeletonImage({
   );
 }
 
+// Product popup on card click. Off for now, so cards open the product details page; set to true to bring it back.
+const SHOW_POPUP = false;
+
 const priceOf = (p: EvProduct) => Number(p.price) || 0;
 const canBuy = canBuyProduct;
 const hasInstall = (p: EvProduct) => !!installOfferOf(p);
@@ -348,8 +351,10 @@ export default function EvProductsPage() {
     showShop();
   };
 
-  // A normal click on a card opens the popup; Ctrl/Cmd/middle click still opens the full page in a new tab
+  // With the popup on, a normal click on a card opens it; Ctrl/Cmd/middle click still opens the full page in a new tab
   const openDetail = (e: React.MouseEvent, p: EvProduct) => {
+    // Popup hidden for now: the link opens the product details page instead
+    if (!SHOW_POPUP) return;
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0)
       return;
     e.preventDefault();
