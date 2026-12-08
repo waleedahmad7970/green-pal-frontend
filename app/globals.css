@@ -315,3 +315,47 @@ textarea:focus-visible {
   .gp-pin2 svg, .gp-pin2-ring, .gp-unfold { animation: none; }
 }
 .gp-paper-map .leaflet-bottom { margin-bottom: 14px; }
+
+/* "EV Charging" header button: a glass battery with liquid charging inside */
+.gp-battery {
+  position: relative;
+  isolation: isolate;
+  color: #fff;
+  background: #0b100e;
+  border: 2px solid #c9d1cc;
+  border-radius: 8px;
+  margin-right: 6px;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3);
+}
+.gp-battery::after { /* cap */
+  content: "";
+  position: absolute;
+  right: -8px;
+  top: 28%;
+  width: 6px;
+  height: 44%;
+  border: 2px solid #c9d1cc;
+  border-left: 0;
+  border-radius: 0 3px 3px 0;
+  background: #0b100e;
+}
+.gp-battery > span:not(.gp-battery__liquid), .gp-battery > svg { position: relative; z-index: 1; }
+.gp-battery__liquid { /* wave on top, rising and falling */
+  position: absolute;
+  inset: auto 2px 2px;
+  border-radius: 0 0 5px 5px;
+  background: linear-gradient(to top, #028a56, #02b471);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 8' preserveAspectRatio='none'%3E%3Cpath d='M0 4 Q10 1.5 20 4 T40 4 V8 H0Z'/%3E%3C/svg%3E") repeat-x 0 0 / 48px 6px, linear-gradient(#000 0 0) no-repeat 0 100% / 100% calc(100% - 5px);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 8' preserveAspectRatio='none'%3E%3Cpath d='M0 4 Q10 1.5 20 4 T40 4 V8 H0Z'/%3E%3C/svg%3E") repeat-x 0 0 / 48px 6px, linear-gradient(#000 0 0) no-repeat 0 100% / 100% calc(100% - 5px);
+  animation: gp-wave 2.4s linear infinite, gp-level 5s ease-in-out infinite alternate;
+}
+.gp-battery__bolt { animation: gp-bolt 2.5s ease-in-out infinite; }
+.gp-battery:hover .gp-battery__liquid,
+.gp-battery[aria-current="page"] .gp-battery__liquid { animation: gp-wave 1.8s linear infinite; height: 88%; }
+
+@keyframes gp-wave { to { -webkit-mask-position: 48px 0, 0 100%; mask-position: 48px 0, 0 100%; } }
+@keyframes gp-level { from { height: 34%; } to { height: 78%; } }
+@keyframes gp-bolt { 0%, 70%, 100% { transform: scale(1); } 80% { transform: scale(1.25); } }
+@media (prefers-reduced-motion: reduce) {
+  .gp-battery__liquid, .gp-battery__bolt { animation: none; height: 70%; }
+}

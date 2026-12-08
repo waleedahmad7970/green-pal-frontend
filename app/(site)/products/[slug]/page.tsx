@@ -251,7 +251,7 @@ export default function ProductDetailPage() {
           <ol className="flex flex-wrap items-center gap-1.5 font-body text-xs md:text-sm text-muted">
             <li>
               <Link href={listHref} className="underline underline-offset-2 hover:text-[#02a868]">
-                {isEv ? "EV Products" : "Products"}
+                {isEv ? "EV Charging" : "Products"}
               </Link>
             </li>
             {product.category && (

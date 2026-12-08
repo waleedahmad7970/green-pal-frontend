@@ -28,7 +28,7 @@ const pageLinks = [
   { label: "Home", href: "/" },
   { label: "Co-Invest", href: "/plans" },
   { label: "Products", href: "/products" },
-  { label: "EV Products", href: "/ev-products" },
+  { label: "EV Charging", href: "/ev-products", highlight: true },
   { label: "Franchise", href: "/franchise" },
   // { label: "Investment Plans", href: "/plans" },
   { label: "Events", href: "/event" },
@@ -67,6 +67,12 @@ const CartIcon = () => (
       strokeLinejoin="round"
       d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 00-16.536-1.84M7.5 14.25L5.106 5.272M6 20.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm12.75 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0z"
     />
+  </svg>
+);
+
+const BoltIcon = ({ className = "w-3.5 h-3.5" }: { className?: string }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+    <path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2z" />
   </svg>
 );
 
@@ -166,8 +172,20 @@ export default function Header() {
         </Link>
         {/* ------------------------- */}
 
-        <nav className="hidden lg:flex items-center gap-3 xl:gap-8">
-          {visibleLinks.map((l) => (
+        <nav className="hidden lg:flex items-center gap-2 xl:gap-6 2xl:gap-8">
+          {visibleLinks.map((l) =>
+            "highlight" in l && l.highlight ? (
+              <Link
+                key={l.href}
+                href={l.href}
+                aria-current={pathname === l.href ? "page" : undefined}
+                className="gp-battery inline-flex items-center gap-1 xl:gap-1.5 pl-3.5 pr-3 xl:pl-4 xl:pr-3.5 py-1.5 font-body text-[13px] xl:text-sm font-bold whitespace-nowrap"
+              >
+                <span className="gp-battery__liquid" aria-hidden />
+                <BoltIcon className="gp-battery__bolt hidden xl:block w-3.5 h-3.5" />
+                <span>{l.label}</span>
+              </Link>
+            ) : (
             <Link
               key={l.href}
               href={l.href}
@@ -177,7 +195,8 @@ export default function Header() {
             >
               {l.label}
             </Link>
-          ))}
+            ),
+          )}
         </nav>
 
         <div className="flex items-center gap-4">
@@ -317,16 +336,30 @@ export default function Header() {
             className="lg:hidden overflow-hidden bg-surface border-t line-rule"
           >
             <nav className="container-edit flex flex-col py-6 gap-5">
-              {visibleLinks.map((l) => (
-                <Link
-                  key={l.href}
-                  href={l.href}
-                  onClick={() => setMenuOpen(false)}
-                  className="font-display text-2xl font-medium text-left"
-                >
-                  {l.label}
-                </Link>
-              ))}
+              {visibleLinks.map((l) =>
+                "highlight" in l && l.highlight ? (
+                  <Link
+                    key={l.href}
+                    href={l.href}
+                    onClick={() => setMenuOpen(false)}
+                    aria-current={pathname === l.href ? "page" : undefined}
+                    className="gp-battery self-start inline-flex items-center gap-2 pl-5 pr-5 py-2 font-display text-2xl font-medium"
+                  >
+                    <span className="gp-battery__liquid" aria-hidden />
+                    <BoltIcon className="gp-battery__bolt w-5 h-5" />
+                    <span>{l.label}</span>
+                  </Link>
+                ) : (
+                  <Link
+                    key={l.href}
+                    href={l.href}
+                    onClick={() => setMenuOpen(false)}
+                    className="font-display text-2xl font-medium text-left"
+                  >
+                    {l.label}
+                  </Link>
+                ),
+              )}
 
               {/* Talk to Sales Button - Mobile */}
               <div className="pt-4 mt-2 border-t line-rule">
