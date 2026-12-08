@@ -105,7 +105,7 @@ export default function CartPage() {
 
   return (
     <main className="min-h-screen bg-surface pt-28 md:pt-36 pb-32">
-      <div className="container-edit max-w-6xl mx-auto px-4 md:px-8">
+      <div className="container-edit max-w-6xl mx-auto">
         <h1 className="font-display font-extrabold text-3xl md:text-5xl tracking-tight mb-2 text-[rgb(var(--fg))]">
           Your Cart
         </h1>

@@ -245,7 +245,7 @@ export default function ProductDetailPage() {
 
   return (
     <main className="min-h-screen bg-surface transition-colors duration-300 pt-28 md:pt-36 pb-24">
-      <div className="container-edit max-w-7xl mx-auto px-4 md:px-8">
+      <div className="container-edit max-w-7xl mx-auto">
         {/* Breadcrumb */}
         <nav aria-label="Breadcrumb" className="mb-6 md:mb-8">
           <ol className="flex flex-wrap items-center gap-1.5 font-body text-xs md:text-sm text-muted">
