@@ -524,6 +524,7 @@ export default function ProductDetailPage() {
               </div>
             )}
 
+            {/* Wholesale Shipping & Logistics box: hidden for now
             {!isEv && (
               <div className="mt-6 rounded-2xl border line-rule bg-card p-5">
                 <h3 className="font-display font-bold text-base text-[rgb(var(--fg))]">Wholesale Shipping & Logistics</h3>
@@ -532,6 +533,7 @@ export default function ProductDetailPage() {
                 </p>
               </div>
             )}
+            */}
           </div>
         </div>
 
