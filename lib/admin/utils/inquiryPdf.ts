@@ -72,9 +72,12 @@ export async function downloadInquiryPdf(inq: any) {
   };
 
   section("Customer");
-  row("Name", user?.name || "—");
-  row("Email", user?.email || "—");
-  if (user?.phone || inq.phone) row("Phone", user?.phone || inq.phone);
+  // Guest inquiries have no account: use the name, email and phone they typed in
+  row("Name", user?.name || inq.customerName || "—");
+  row("Email", user?.email || inq.customerEmail || "—");
+  const phone = user?.phone || inq.customerPhone || inq.phone;
+  if (phone) row("Phone", phone);
+  row("Account", user ? "Registered customer" : "Guest (no account)");
   y += 10;
 
   section("Inquiry");
@@ -108,6 +111,6 @@ export async function downloadInquiryPdf(inq: any) {
   doc.text("Greenpal Canada · thegreenpal.ca · info@thegreenpal.ca · 780-719-5725", M, H - 42);
   doc.text(`Generated ${new Date().toLocaleString()}`, W - M, H - 42, { align: "right" });
 
-  const who = (user?.name || "customer").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  const who = (user?.name || inq.customerName || "customer").toLowerCase().replace(/[^a-z0-9]+/g, "-");
   doc.save(`inquiry-${who}-${String(inq._id).slice(-6)}.pdf`);
 }

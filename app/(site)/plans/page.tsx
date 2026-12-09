@@ -3,9 +3,11 @@
 import { useState, useEffect, useId } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "motion/react";
-import { useRouter } from "next/navigation";
 import { fetchPlanTiers, PlanTier } from "@/lib/site/services/planTiers";
 import apiClient from "@/lib/apiClient";
+import { useFormik } from "formik";
+import GuestContactFields, { emptyGuest, guestPayload, inquirySchema, InquiryValues } from "@/components/GuestContactFields";
+import { useAdminAuth } from "@/lib/admin/auth";
 
 // All colors come from your design classes (signal / signal-dim / ink / accent / card / muted).
 // No hard-coded color values live in this file except the original dark cabinet gradient
@@ -171,7 +173,7 @@ function Check({ className = "" }: { className?: string }) {
 }
 
 // --- INQUIRY FORM MODAL ---
-// Sends POST /inquiries with { planTierId, message }, the same endpoint the product
+// Sends POST /inquiries with { planTierId, message } (plus name, email, phone for guests), the same endpoint the product
 // inquiry uses. The inquiry then shows up in admin Inquiries as a "Tier" row.
 function InquiryModal({
   plan,
@@ -180,45 +182,41 @@ function InquiryModal({
   plan: DisplayPlan;
   onClose: () => void;
 }) {
-  const router = useRouter();
-  const [message, setMessage] = useState(
-    `Hi, I am interested in the ${plan.name} package (${plan.price}, one time). Please contact me to discuss the next steps.`,
-  );
-  const [submitting, setSubmitting] = useState(false);
+  const { isAuthed } = useAdminAuth();
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!message.trim()) {
-      setError("Please write a short message.");
-      return;
-    }
-
-    setSubmitting(true);
-    setError(null);
-    try {
-      await apiClient.post("/inquiries", {
-        planTierId: plan.dbId,
-        message: message.trim(),
-      });
-      setSent(true);
-    } catch (err: any) {
-      const status = err?.response?.status ?? err?.status;
-      if (status === 401) {
-        // Not logged in: send them to login, then back here
-        router.push(`/login?redirect=${encodeURIComponent("/plans")}`);
-        return;
+  // Formik keeps the fields; Yup checks them (name and email only for guests)
+  const formik = useFormik<InquiryValues>({
+    initialValues: {
+      ...emptyGuest,
+      message: `Hi, I am interested in the ${plan.name} package (${plan.price}, one time). Please contact me to discuss the next steps.`,
+    },
+    validationSchema: inquirySchema(!isAuthed),
+    onSubmit: async (values) => {
+      setError(null);
+      try {
+        await apiClient.post("/inquiries", {
+          planTierId: plan.dbId,
+          message: values.message.trim(),
+          ...guestPayload(values, !isAuthed),
+        });
+        setSent(true);
+      } catch (err: any) {
+        // apiClient rejects with the message text only, and logs out when a login has expired
+        if (isAuthed && !useAdminAuth.getState().isAuthed) {
+          setError("Your login has expired. Enter your details below to send it, or log in again.");
+          return;
+        }
+        setError(
+          (typeof err === "string" && err) ||
+            err?.message ||
+            "Could not send your inquiry. Please try again.",
+        );
       }
-      setError(
-        err?.response?.data?.message ||
-          err?.message ||
-          "Could not send your inquiry. Please try again.",
-      );
-    } finally {
-      setSubmitting(false);
-    }
-  };
+    },
+  });
+  const messageError = formik.touched.message && formik.errors.message;
 
   return (
     <div className="fixed inset-0 z-[2100] flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
@@ -268,7 +266,7 @@ function InquiryModal({
             </button>
           </div>
         ) : (
-          <form onSubmit={handleSubmit}>
+          <form onSubmit={formik.handleSubmit} noValidate>
             <span className="font-mono text-xs uppercase tracking-wider text-signal-dim dark:text-signal font-semibold block mb-2">
               Inquiry
             </span>
@@ -279,6 +277,16 @@ function InquiryModal({
               {plan.price} — {plan.priceLabel} • {plan.slots} power banks
             </p>
 
+            {!isAuthed && (
+              <div className="mb-4">
+                <GuestContactFields
+                  formik={formik}
+                  loginHref={`/login?redirect=${encodeURIComponent("/plans")}`}
+                  inputClassName="w-full rounded-2xl bg-surface border border-signal/40 px-4 py-3 font-body text-sm focus:outline-none focus:border-signal transition-colors"
+                />
+              </div>
+            )}
+
             <label
               htmlFor="plan-inquiry-message"
               className="block font-body text-xs uppercase tracking-wider text-muted mb-2"
@@ -288,10 +296,13 @@ function InquiryModal({
             <textarea
               id="plan-inquiry-message"
               rows={5}
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              className="w-full rounded-2xl bg-surface border border-signal/40 px-4 py-3 font-body text-sm focus:outline-none focus:border-signal transition-colors"
+              aria-invalid={!!messageError}
+              {...formik.getFieldProps("message")}
+              className={`w-full rounded-2xl bg-surface border border-signal/40 px-4 py-3 font-body text-sm focus:outline-none focus:border-signal transition-colors ${messageError ? "!border-red-500" : ""}`}
             />
+            {messageError && (
+              <p className="mt-1.5 font-body text-xs text-red-500">{messageError}</p>
+            )}
 
             {error && (
               <p className="font-body text-sm text-red-500 mt-3">{error}</p>
@@ -305,10 +316,10 @@ function InquiryModal({
             <div className="flex flex-col sm:flex-row gap-3 mt-6">
               <button
                 type="submit"
-                disabled={submitting}
+                disabled={formik.isSubmitting}
                 className={`flex-1 py-3.5 px-6 rounded-full text-base disabled:opacity-60 disabled:cursor-not-allowed ${BTN}`}
               >
-                {submitting ? "Sending…" : "Send inquiry"}
+                {formik.isSubmitting ? "Sending…" : "Send inquiry"}
               </button>
               <button
                 type="button"
@@ -386,7 +397,7 @@ export default function PlansPage() {
     };
   }, []);
 
-  // Open the inquiry form (closing the details modal first if it is open)
+  // Open the inquiry form (closing the details modal first if it is open). Guests can send it too: they type their name and email.
   const openInquiry = (plan: DisplayPlan) => {
     setSelectedPlan(null);
     setInquiryPlan(plan);
