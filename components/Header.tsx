@@ -28,7 +28,6 @@ const pageLinks = [
   { label: "Home", href: "/" },
   { label: "Co-Invest", href: "/plans" },
   { label: "Products", href: "/products" },
-  // Hidden on the live site until the Stripe keys are added in Vercel; remove the // to show it again
   // { label: "EV Charging", href: "/ev-products", highlight: true },
   { label: "Franchise", href: "/franchise" },
   // { label: "Investment Plans", href: "/plans" },
