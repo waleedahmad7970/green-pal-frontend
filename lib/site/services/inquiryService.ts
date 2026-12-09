@@ -14,8 +14,13 @@ export interface Inquiry {
   createdAt: string;
 }
 
-export async function createInquiry(productId: string, message: string) {
-  const response = await apiClient.post("/inquiries", { productId, message });
+/** guest: name, email and phone typed in by a visitor who is not logged in */
+export async function createInquiry(
+  productId: string,
+  message: string,
+  guest?: { name?: string; email?: string; phone?: string },
+) {
+  const response = await apiClient.post("/inquiries", { productId, message, ...(guest || {}) });
   const body = response?.data || response;
   return body?.data || body;
 }

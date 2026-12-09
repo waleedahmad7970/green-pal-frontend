@@ -10,6 +10,8 @@ import { useUserInquiryStore } from "@/lib/site/useUserInquiryStore";
 import { MAX_QTY, cartTotal, lineKey, useCartStore } from "@/lib/site/useCartStore";
 import toast from "react-hot-toast";
 import { CalendarCheck, Check, ChevronRight, Lock, MessageSquare, Minus, Plus, Tag, Wrench } from "lucide-react";
+import { useFormik } from "formik";
+import GuestContactFields, { emptyGuest, guestPayload, inquirySchema, InquiryValues } from "@/components/GuestContactFields";
 
 type Row = { label: string; value: string | number };
 
@@ -82,10 +84,23 @@ export default function ProductDetailPage() {
   const pathname = usePathname();
   const { isAuthed } = useAdminAuth();
   const { createInquiry } = useUserInquiryStore();
-  // The store does not flag "sending" for a new inquiry, so track it here
-  const [submittingInquiry, setSubmittingInquiry] = useState(false);
-  const [inquiryText, setInquiryText] = useState("");
   const [showInquiryForm, setShowInquiryForm] = useState(false);
+  // Inquiry form: Formik keeps the fields, Yup checks them (name and email only for guests)
+  const inquiry = useFormik<InquiryValues>({
+    initialValues: { ...emptyGuest, message: "" },
+    validationSchema: inquirySchema(!isAuthed),
+    onSubmit: async (values, { resetForm }) => {
+      if (!product?._id) return;
+      try {
+        await createInquiry(product._id as string, values.message.trim(), guestPayload(values, !isAuthed));
+        setShowInquiryForm(false);
+        resetForm();
+      } catch {
+        // the store already showed an error toast; keep the form open so the text is not lost
+      }
+    },
+  });
+  const inquiryMessageError = inquiry.touched.message && inquiry.errors.message;
   const addToCart = useCartStore((s) => s.addItem);
   const setCartQuantity = useCartStore((s) => s.setQuantity);
   const setCartInstallation = useCartStore((s) => s.setInstallation);
@@ -227,20 +242,6 @@ export default function ProductDetailPage() {
       addToCart(line, qty);
     }
     router.push("/checkout");
-  };
-
-  const submitInquiry = async () => {
-    if (!inquiryText.trim() || submittingInquiry) return;
-    setSubmittingInquiry(true);
-    try {
-      await createInquiry(product._id as string, inquiryText);
-      setShowInquiryForm(false);
-      setInquiryText("");
-    } catch {
-      // the store already showed an error toast; keep the form open so the text is not lost
-    } finally {
-      setSubmittingInquiry(false);
-    }
   };
 
   return (
@@ -478,13 +479,7 @@ export default function ProductDetailPage() {
             ) : !showInquiryForm ? (
               <div className="mt-6 flex flex-col gap-3">
                 <button
-                  onClick={() => {
-                    if (!isAuthed) {
-                      router.push(`/login?redirect=${pathname}`);
-                      return;
-                    }
-                    setShowInquiryForm(true);
-                  }}
+                  onClick={() => setShowInquiryForm(true)}
                   className="h-12 inline-flex items-center justify-center rounded-full bg-[#02d683] font-display font-bold text-base text-ink hover:scale-[1.02] transition-transform shadow-md touch-manipulation [-webkit-tap-highlight-color:transparent]"
                 >
                   Inquire for order
@@ -497,31 +492,46 @@ export default function ProductDetailPage() {
                 </Link>
               </div>
             ) : (
-              <div className="mt-6 space-y-4">
-                <textarea
-                  value={inquiryText}
-                  onChange={(e) => setInquiryText(e.target.value)}
-                  placeholder="Tell us about your requirements (quantity, custom branding, etc.)"
-                  rows={4}
-                  className="w-full bg-surface border line-rule rounded-2xl p-4 text-ink dark:text-sand placeholder:text-muted text-sm font-body focus:border-signal outline-none transition-colors"
-                />
+              <form onSubmit={inquiry.handleSubmit} noValidate className="mt-6 space-y-4">
+                {!isAuthed && (
+                  <GuestContactFields
+                    formik={inquiry}
+                    loginHref={`/login?redirect=${encodeURIComponent(pathname)}`}
+                    labelClassName="block font-body text-xs font-bold uppercase tracking-wider text-muted mb-1.5"
+                    inputClassName="w-full h-11 bg-surface border line-rule rounded-xl px-4 text-[rgb(var(--fg))] placeholder:text-muted text-sm font-body focus:border-signal outline-none transition-colors"
+                  />
+                )}
+                <div>
+                  <textarea
+                    {...inquiry.getFieldProps("message")}
+                    aria-label="Your message"
+                    aria-invalid={!!inquiryMessageError}
+                    placeholder="Tell us about your requirements (quantity, custom branding, etc.)"
+                    rows={4}
+                    className={`w-full bg-surface border line-rule rounded-2xl p-4 text-ink dark:text-sand placeholder:text-muted text-sm font-body focus:border-signal outline-none transition-colors ${inquiryMessageError ? "!border-red-500" : ""}`}
+                  />
+                  {inquiryMessageError && (
+                    <p className="mt-1.5 font-body text-xs text-red-500">{inquiryMessageError}</p>
+                  )}
+                </div>
                 <div className="flex gap-3">
                   <button
+                    type="button"
                     onClick={() => setShowInquiryForm(false)}
-                    disabled={submittingInquiry}
+                    disabled={inquiry.isSubmitting}
                     className="flex-1 h-12 rounded-full border line-rule text-muted font-display font-bold hover:bg-muted/10 transition-colors disabled:opacity-50"
                   >
                     Cancel
                   </button>
                   <button
-                    onClick={submitInquiry}
-                    disabled={submittingInquiry || !inquiryText.trim()}
+                    type="submit"
+                    disabled={inquiry.isSubmitting}
                     className="flex-1 h-12 rounded-full bg-[#02d683] text-ink font-display font-bold hover:scale-[1.02] transition-transform disabled:opacity-50 disabled:cursor-not-allowed shadow-md"
                   >
-                    {submittingInquiry ? "Sending..." : "Submit Inquiry"}
+                    {inquiry.isSubmitting ? "Sending..." : "Submit Inquiry"}
                   </button>
                 </div>
-              </div>
+              </form>
             )}
 
             {/* Wholesale Shipping & Logistics box: hidden for now

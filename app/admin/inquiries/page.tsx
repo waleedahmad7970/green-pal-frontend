@@ -18,7 +18,7 @@ const statusOptions = ["pending", "meeting_scheduled", "cancelled"];
 
 const inquirySort: SortAccessors<any> = {
   id: (q) => q._id?.slice(-6),
-  customer: (q) => (typeof q.user === "object" ? q.user?.name : ""),
+  customer: (q) => (typeof q.user === "object" && q.user?.name) || q.customerName || "",
   product: (q) =>
     q.planTier
       ? (typeof q.planTier === "object" ? q.planTier?.name : "") || q.productName
@@ -101,10 +101,12 @@ export default function AdminInquiriesPage() {
             <tbody>
               {sortedInquiries.map((inq: any) => {
                 const id = inq._id;
-                const userName =
-                  typeof inq.user === "object" ? inq.user?.name : "—";
-                const userEmail =
-                  typeof inq.user === "object" ? inq.user?.email : "";
+                // Guest inquiries have no account: use the name and email they typed in
+                const account = typeof inq.user === "object" ? inq.user : null;
+                const isGuest = !account;
+                const userName = account?.name || inq.customerName || "—";
+                const userEmail = account?.email || inq.customerEmail || "";
+                const userPhone = inq.customerPhone || "";
 
                 // A tier inquiry has a planTier and no product
                 const isTier = !!inq.planTier;
@@ -122,8 +124,16 @@ export default function AdminInquiriesPage() {
                     </td>
                     <td className="p-4 text-sand">
                       {userName}
+                      {isGuest && (
+                        <span className="ml-2 text-[10px] uppercase tracking-wider border border-sand/30 text-sand/70 px-1.5 py-0.5 rounded font-bold">
+                          Guest
+                        </span>
+                      )}
                       {userEmail && (
                         <div className="text-sand/40 text-xs">{userEmail}</div>
+                      )}
+                      {userPhone && (
+                        <div className="text-sand/40 text-xs">{userPhone}</div>
                       )}
                     </td>
                     <td className="p-4 text-sand/70">
