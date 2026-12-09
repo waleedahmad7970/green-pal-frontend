@@ -28,7 +28,7 @@ const pageLinks = [
   { label: "Home", href: "/" },
   { label: "Co-Invest", href: "/plans" },
   { label: "Products", href: "/products" },
-  // { label: "EV Charging", href: "/ev-products", highlight: true },
+  { label: "EV Charging", href: "/ev-products", highlight: true },
   { label: "Franchise", href: "/franchise" },
   // { label: "Investment Plans", href: "/plans" },
   { label: "Events", href: "/event" },
