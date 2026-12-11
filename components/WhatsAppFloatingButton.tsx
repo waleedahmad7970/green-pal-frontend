@@ -12,8 +12,11 @@ export const WhatsAppFloatingButton: React.FC = () => {
     "Hello, I am looking to get more details about using or setting up a Greenpal station. Could you please guide me on how to get started?",
   );
 
+  // The chat button is for visitors; on small screens it would cover admin tables
+  const isAdmin = usePathname()?.startsWith("/admin");
+
   return (
-    <div className="fixed bottom-6 right-6 z-50">
+    <div className={`fixed bottom-6 right-6 z-50 ${isAdmin ? "hidden lg:block" : ""}`}>
       <a
         href={`https://wa.me/+17807195725?text=${whatsappMessage}`}
         target="_blank"

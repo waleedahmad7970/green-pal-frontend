@@ -166,7 +166,7 @@ export default function AdminDashboardPage() {
         <>
           {/* Today */}
           <p className="text-xs uppercase tracking-wide text-sand/40 font-body mb-3">Today</p>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4 mb-8">
             <StatCard label="Sale amount today" value={today ? money(today.totalRevenue) : "—"} />
             <StatCard label="Total sales today" value={today ? String(today.totalSales) : "—"} />
             <StatCard label="Products sold" value={today ? String(today.productSales) : "—"} />
@@ -176,7 +176,7 @@ export default function AdminDashboardPage() {
 
           {/* This month */}
           <p className="text-xs uppercase tracking-wide text-sand/40 font-body mb-3">This month</p>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-10">
             <StatCard label="Revenue this month" value={month ? money(month.totalRevenue) : "—"} delta={revenueDelta} />
             <StatCard label="Sales this month" value={month ? String(month.totalSales) : "—"} />
             <StatCard
@@ -195,7 +195,7 @@ export default function AdminDashboardPage() {
           <p className="text-xs uppercase tracking-wide text-sand/40 font-body mb-3">
             Deposits (CAD, non-refundable)
           </p>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-10">
             <StatCard
               label="Deposits received"
               value={String(depStats.count)}
@@ -255,6 +255,7 @@ export default function AdminDashboardPage() {
             <div className={card}>
               <h3 className="font-display text-lg font-semibold text-sand mb-3">Sales by type (this month)</h3>
               {month ? (
+                <div className="overflow-x-auto">
                 <table className="w-full text-sm font-body">
                   <thead>
                     <tr className="text-left text-sand/40 border-b border-sand/10">
@@ -286,6 +287,7 @@ export default function AdminDashboardPage() {
                     </tr>
                   </tbody>
                 </table>
+                </div>
               ) : (
                 <p className="text-sm text-sand/40">Could not load.</p>
               )}
