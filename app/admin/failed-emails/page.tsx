@@ -123,7 +123,7 @@ export default function AdminFailedEmailsPage() {
       {loading && emails.length === 0 ? (
         <p className="text-sand/40 font-body text-sm">Loading emails…</p>
       ) : (
-        <div className="bg-sand/[0.04] border border-sand/10 rounded-xl overflow-hidden">
+        <div className="bg-sand/[0.04] border border-sand/10 rounded-xl overflow-x-auto">
           <table className="w-full text-sm font-body">
             <thead>
               <tr className="text-left text-sand/40 border-b border-sand/10">

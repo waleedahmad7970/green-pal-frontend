@@ -10,10 +10,10 @@ export function StatCard({
   delta?: string;
 }) {
   return (
-    <div className="bg-sand/[0.04] border border-sand/10 rounded-xl p-6">
-      <p className="text-sm text-sand/50 font-body mb-3">{label}</p>
-      <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
-        <span className="font-display text-3xl font-bold text-sand">{value}</span>
+    <div className="bg-sand/[0.04] border border-sand/10 rounded-xl p-4 sm:p-6">
+      <p className="text-sm text-sand/50 font-body mb-2 sm:mb-3">{label}</p>
+      <div className="flex flex-wrap items-end justify-between gap-x-2 sm:gap-x-3 gap-y-1">
+        <span className="font-display text-xl sm:text-3xl break-words min-w-0 font-bold text-sand">{value}</span>
         {delta && <span className="text-xs text-signal font-body whitespace-nowrap">{delta}</span>}
       </div>
     </div>
@@ -62,9 +62,9 @@ export function PageHeader({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6 sm:mb-8">
       <div>
-        <h1 className="font-display text-3xl font-bold text-sand mb-1">{title}</h1>
+        <h1 className="font-display text-2xl sm:text-3xl font-bold text-sand mb-1">{title}</h1>
         {description && <p className="text-sand/50 font-body text-sm">{description}</p>}
       </div>
       {action}
@@ -107,9 +107,9 @@ export function AdminModal({
 }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center px-3 sm:px-4">
       <div className="absolute inset-0 bg-black/60" onClick={onClose} />
-      <div className="relative bg-ink border border-sand/15 rounded-xl w-full max-w-lg p-6 md:p-8 max-h-[85vh] no-scrollbar overflow-y-auto">
+      <div className="relative bg-ink border border-sand/15 rounded-xl w-full max-w-lg p-5 md:p-8 max-h-[85vh] max-h-[85dvh] no-scrollbar overflow-y-auto">
         <div className="flex items-center justify-between mb-6">
           <h2 className="font-display text-xl font-semibold text-sand">{title}</h2>
           <button onClick={onClose} className="text-sand/50 hover:text-sand text-xl leading-none">

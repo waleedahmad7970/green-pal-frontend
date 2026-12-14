@@ -86,7 +86,7 @@ export default function AdminDepositsPage() {
         title="Deposits"
         description="Initial deposits paid through the QR codes and payment links. All deposits are non-refundable."
         action={
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
           <select
             value={filterType}
             onChange={(e) => setFilterType(e.target.value)}

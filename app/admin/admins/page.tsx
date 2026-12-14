@@ -173,7 +173,7 @@ export default function AdminAdminsPage() {
                         : "Everyone with an account: admins who manage this dashboard and customers."
                 }
                 action={
-                    <div className="flex gap-3">
+                    <div className="flex flex-wrap gap-3">
                         <select
                             value={roleFilter}
                             onChange={(e) => setRoleFilter(e.target.value as typeof roleFilter)}
