@@ -23,6 +23,8 @@ export default function ChargingStationsSpotlight() {
   const [itemsPerView, setItemsPerView] = useState(1);
 
   // Refs for handling drag/swipe logic
+
+  console.log("products", products);
   const dragStartX = useRef<number | null>(null);
   const isDragging = useRef(false);
 
@@ -31,7 +33,10 @@ export default function ChargingStationsSpotlight() {
       try {
         setIsLoading(true);
         const data = await fetchProducts();
-        setProducts(data);
+        const filterProducts = data?.filter(
+          (product) => product?.purchaseType === "inquiry",
+        );
+        setProducts(filterProducts);
       } catch (err) {
         console.error("Failed to fetch products for spotlight:", err);
       } finally {
@@ -143,8 +148,9 @@ export default function ChargingStationsSpotlight() {
         onPointerLeave={handlePointerUp}
       >
         <div
-          className={`flex h-full transition-transform duration-500 ease-out ${!isScrollable ? "justify-center" : ""
-            }`}
+          className={`flex h-full transition-transform duration-500 ease-out ${
+            !isScrollable ? "justify-center" : ""
+          }`}
           style={{
             transform: isScrollable
               ? `translateX(-${activeIndex * itemWidthPercent}%)`
