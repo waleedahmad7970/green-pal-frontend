@@ -434,6 +434,18 @@ html[data-theme="dark"] .chat-glass-inner {
   background: rgb(255 255 255 / 0.08);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
 }
+/* Phones: blurring a moving window is what made opening and closing lag, so phones get
+   the same colours and green glow on a solid window. */
+@media (max-width: 639px) {
+  .chat-glass,
+  html[data-theme="dark"] .chat-glass {
+    /* autoprefixer: off */
+    --top: 1;
+    --bottom: 1;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .chat-glass { background: rgb(var(--card)); }
 }

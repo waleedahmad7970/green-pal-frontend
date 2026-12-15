@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AnimatePresence, MotionConfig, motion } from "motion/react";
+import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { ArrowUp, ArrowUpRight, ChevronRight, HandCoins, MapPin, PlugZap, RotateCcw, Smartphone, Store, X } from "lucide-react";
 import { askChat } from "@/lib/site/chat/chatService";
 import type { ChatLink, ChatMessage } from "@/lib/site/chat/types";
@@ -23,7 +23,7 @@ const SUGGESTIONS = [
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 const CHIP =
-  "inline-flex items-center gap-1 rounded-full bg-signal/25 px-3.5 py-2 font-body text-sm font-semibold transition-colors hover:bg-signal hover:text-ink";
+  "inline-flex items-center gap-1 rounded-full bg-signal/25 px-3.5 py-2 font-body text-[13px] font-semibold transition-colors sm:text-sm hover:bg-signal hover:text-ink";
 // lighter glass on top of the window's glass (both are in globals.css)
 const TINT = "chat-glass-inner";
 const HEADER_BTN =
@@ -53,6 +53,7 @@ function ReplyLink({ link, onNavigate }: { link: ChatLink; onNavigate: () => voi
 
 export default function ChatBot() {
   const isAdmin = usePathname()?.startsWith("/admin");
+  const reduceMotion = useReducedMotion();
   const [open, setOpen] = useState(false);
   const [hint, setHint] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -140,6 +141,8 @@ export default function ChatBot() {
     setWaiting(false);
   };
 
+  const closedTransform = reduceMotion ? "none" : "translateY(16px) scale(0.94)";
+
   // the admin panel has its own tools; the button would cover the tables there
   if (isAdmin) return null;
 
@@ -152,20 +155,21 @@ export default function ChatBot() {
             id="greenpal-chat"
             role="dialog"
             aria-label="Greenpal assistant"
-            initial={{ opacity: 0, y: 40, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 30, scale: 0.97, transition: { duration: 0.18 } }}
-            transition={{ duration: 0.4, ease: EASE }}
-            // phones: a sheet from the bottom edge. Larger screens: a window above the button.
-            className="fixed inset-x-0 bottom-0 z-[1050] flex h-[88dvh] origin-bottom-right flex-col overflow-hidden rounded-t-3xl chat-glass sm:inset-x-auto sm:bottom-24 sm:right-6 sm:h-[min(620px,calc(100dvh-7.5rem))] sm:w-[400px] sm:rounded-3xl"
+            // one `transform` string (not y + scale): the browser can then run it off the main
+            // thread, which keeps it smooth on phones
+            initial={{ opacity: 0, transform: closedTransform }}
+            animate={{ opacity: 1, transform: "translateY(0px) scale(1)" }}
+            exit={{ opacity: 0, transform: closedTransform, transition: { duration: 0.13, ease: "easeIn" } }}
+            transition={{ duration: 0.22, ease: EASE }}
+            className="chat-glass fixed bottom-24 right-4 z-[1050] flex h-[min(470px,calc(100dvh-7rem))] w-[min(320px,calc(100vw-2rem))] origin-bottom-right flex-col overflow-hidden rounded-3xl will-change-transform sm:right-6 sm:h-[min(620px,calc(100dvh-7.5rem))] sm:w-[400px]"
           >
-            <div className="flex shrink-0 items-center gap-3 bg-ink/80 py-3 pl-4 pr-2 text-sand">
+            <div className="flex shrink-0 items-center gap-2 bg-ink/80 sm:gap-3 py-2 pl-4 pr-2 text-sand">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-signal text-ink">
                 <BotIcon className="h-7 w-7" />
               </span>
-              <p className="min-w-0 flex-1 font-display text-base font-bold leading-tight">Greenpal assistant</p>
+              <p className="min-w-0 flex-1 truncate font-display text-[15px] font-bold sm:text-base leading-tight">Greenpal assistant</p>
               {messages.length > 0 && (
-                <button type="button" onClick={restart} aria-label="Start again" title="Start again" className={HEADER_BTN}>
+                <button type="button" onClick={restart} aria-label="Start again" title="Start again" className={`${HEADER_BTN} -mr-3`}>
                   <RotateCcw className="h-[18px] w-[18px]" />
                 </button>
               )}
@@ -182,21 +186,18 @@ export default function ChatBot() {
               className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-4"
             >
               {messages.length === 0 && (
-                <div className="my-auto py-2">
-                  <h2 className="px-1 font-display text-[26px] font-bold leading-tight tracking-tight">
+                <div className="my-auto">
+                  <h2 className="px-1 font-display text-[22px] font-bold sm:text-[26px] leading-tight tracking-tight">
                     Hi, how can we help?
                   </h2>
-                  <p className="mt-1.5 px-1 font-body text-[15px] opacity-80">Pick a question or type your own.</p>
-                  <div className={`mt-5 overflow-hidden rounded-2xl ${TINT}`}>
+                  <p className="mt-1 px-1 font-body text-sm opacity-80 sm:mt-1.5 sm:text-[15px]">Pick a question or type your own.</p>
+                  <div className={`mt-4 overflow-hidden sm:mt-5 rounded-2xl ${TINT}`}>
                     {SUGGESTIONS.map(({ icon: Icon, text }, i) => (
-                      <motion.button
+                      <button
                         key={text}
                         type="button"
                         onClick={() => send(text)}
-                        initial={{ opacity: 0, x: 12 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: 0.12 + i * 0.05, duration: 0.35, ease: EASE }}
-                        className={`group flex w-full items-center gap-3 px-4 py-3.5 text-left font-body text-[15px] transition-colors hover:bg-signal/15 ${
+                        className={`group flex w-full items-center gap-3 px-3.5 py-2.5 text-left font-body text-sm sm:px-4 sm:py-3.5 sm:text-[15px] transition-colors hover:bg-signal/15 ${
                           i ? "border-t border-[rgb(var(--fg)/0.1)]" : ""
                         }`}
                       >
@@ -206,7 +207,7 @@ export default function ChatBot() {
                           className="text-muted h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1"
                           aria-hidden="true"
                         />
-                      </motion.button>
+                      </button>
                     ))}
                   </div>
                 </div>
@@ -221,7 +222,7 @@ export default function ChatBot() {
                   className={`flex max-w-[86%] flex-col gap-2.5 ${m.role === "user" ? "self-end" : "self-start"}`}
                 >
                   <p
-                    className={`whitespace-pre-line break-words rounded-[20px] px-4 py-2.5 font-body text-[15px] leading-relaxed ${
+                    className={`whitespace-pre-line break-words rounded-[20px] px-4 py-2.5 font-body text-sm leading-relaxed sm:text-[15px] ${
                       m.role === "user" ? "rounded-br-md bg-signal text-ink" : `rounded-bl-md ${TINT}`
                     }`}
                   >
@@ -252,7 +253,7 @@ export default function ChatBot() {
                 e.preventDefault();
                 send(input);
               }}
-              className="shrink-0 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-1"
+              className="shrink-0 px-3 pb-3 pt-1"
             >
               <div className={`flex items-center rounded-full p-1.5 outline outline-2 outline-transparent transition-colors focus-within:outline-signal ${TINT}`}>
                 {/* 16px text: anything smaller makes iPhones zoom the page in */}
@@ -328,7 +329,7 @@ export default function ChatBot() {
               initial={{ rotate: -90, opacity: 0, scale: 0.6 }}
               animate={{ rotate: 0, opacity: 1, scale: 1 }}
               exit={{ rotate: 90, opacity: 0, scale: 0.6 }}
-              transition={{ duration: 0.16 }}
+              transition={{ duration: 0.09 }}
               className="relative"
             >
               {open ? <X className="h-7 w-7" strokeWidth={2.5} /> : <BotIcon className="h-8 w-8" />}
