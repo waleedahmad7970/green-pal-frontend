@@ -376,3 +376,72 @@ textarea:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .gp-tag { animation: none; }
 }
+
+/* Chat assistant: blinking eyes, the ring behind the button, the typing dots.
+   The reduced-motion rule at the top of this file switches these off. */
+.chat-bot-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: chat-blink 4.5s infinite;
+}
+@keyframes chat-blink {
+  0%, 94%, 100% { transform: scaleY(1); }
+  97% { transform: scaleY(0.1); }
+}
+.chat-ring {
+  opacity: 0;
+  animation: chat-ring 3.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+@keyframes chat-ring {
+  0% { transform: scale(1); opacity: 0.45; }
+  60%, 100% { transform: scale(1.55); opacity: 0; }
+}
+.chat-dot {
+  animation: chat-dot 1.1s ease-in-out infinite;
+}
+@keyframes chat-dot {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
+  30% { transform: translateY(-5px); opacity: 1; }
+}
+
+/* Chat assistant: frosted glass. The page shows through blurred; the colour on top stays
+   strong enough to keep the text readable over any photo or section. */
+.chat-glass {
+  /* autoprefixer: off */ /* keeps the -webkit- line, which iPhones before iOS 18 need */
+  --edge: 255 255 255 / 0.6;
+  --top: 0.74;
+  --bottom: 0.58;
+  /* two soft green glows, so it still looks like glass over a plain section */
+  background:
+    radial-gradient(75% 45% at 100% 12%, rgb(var(--accent) / 0.2), transparent),
+    radial-gradient(80% 45% at 0% 100%, rgb(var(--accent) / 0.24), transparent),
+    linear-gradient(170deg, rgb(var(--card) / var(--top)), rgb(var(--card) / var(--bottom)));
+  -webkit-backdrop-filter: blur(22px) saturate(1.7);
+  backdrop-filter: blur(22px) saturate(1.7);
+  border: 1px solid rgb(var(--edge));
+  box-shadow: 0 24px 60px -12px rgb(4 35 26 / 0.4), inset 0 1px 0 rgb(var(--edge));
+}
+.chat-glass-inner {
+  background: rgb(4 35 26 / 0.07);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.5);
+}
+html[data-theme="dark"] .chat-glass {
+  --edge: 255 255 255 / 0.16;
+  --top: 0.84;
+  --bottom: 0.72;
+}
+html[data-theme="dark"] .chat-glass-inner {
+  background: rgb(255 255 255 / 0.08);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .chat-glass { background: rgb(var(--card)); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .chat-glass {
+    /* autoprefixer: off */
+    background: rgb(var(--card));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

@@ -5,6 +5,7 @@ import { GoogleTagManager, GoogleAnalytics } from "@next/third-parties/google";
 import "./globals.css";
 import FloatingSupport from "@/components/FloatingSupport";
 import { Toaster } from "react-hot-toast";
+import ChatBot from "@/components/chat/ChatBot";
 import { WhatsAppFloatingButton } from "@/components/WhatsAppFloatingButton";
 
 const rethink = Rethink_Sans({
@@ -137,6 +138,7 @@ export default function RootLayout({
         {children}
         {/* <FloatingSupport /> */}
         <WhatsAppFloatingButton />
+        <ChatBot />
         <Toaster position="bottom-right" reverseOrder={false} />
       </body>
     </html>
