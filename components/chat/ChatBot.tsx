@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { ArrowUp, ArrowUpRight, ChevronRight, HandCoins, MapPin, PlugZap, RotateCcw, Smartphone, Store, X } from "lucide-react";
+import { SHOW_FRANCHISE } from "@/lib/site/features";
 import { askChat } from "@/lib/site/chat/chatService";
 import type { ChatLink, ChatMessage } from "@/lib/site/chat/types";
 import BotIcon from "./BotIcon";
@@ -16,7 +17,7 @@ const HINT_SEEN_KEY = "greenpal-chat-hint-seen";
 const SUGGESTIONS = [
   { icon: Smartphone, text: "How does renting work?" },
   { icon: MapPin, text: "Where are your stations?" },
-  { icon: Store, text: "How much is a franchise?" },
+  ...(SHOW_FRANCHISE ? [{ icon: Store, text: "How much is a franchise?" }] : []),
   { icon: HandCoins, text: "What are the Co-Invest plans?" },
   { icon: PlugZap, text: "Which EV chargers do you have?" },
 ];

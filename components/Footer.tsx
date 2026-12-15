@@ -1,5 +1,6 @@
 import Image from "next/image";
 import GPMark from "./GPMark";
+import SocialLinks from "./SocialLinks";
 import { logo, whiteLogo } from "@/public/icons";
 
 export default function Footer() {
@@ -39,6 +40,8 @@ export default function Footer() {
                 thegreenpal.ca
               </a>
             </div>
+
+            <SocialLinks />
           </div>
 
           {/* Navigation Links Grid */}
@@ -87,20 +90,12 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* Bottom Section: Copyright & Socials */}
+        {/* Bottom Section: Copyright */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pt-8 text-sm font-body text-sand/45">
           <p>
             © {new Date().getFullYear()} Greenpal Canada Ltd. All rights
             reserved.
           </p>
-          <div className="flex gap-8">
-            <a href="#" className="hover:text-sand transition-colors">
-              Instagram
-            </a>
-            <a href="#" className="hover:text-sand transition-colors">
-              LinkedIn
-            </a>
-          </div>
         </div>
       </div>
     </footer>

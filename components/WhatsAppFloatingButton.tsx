@@ -2,6 +2,7 @@
 
 import React from "react";
 import { usePathname } from "next/navigation";
+import { SHOW_CHATBOT } from "@/lib/site/features";
 
 export const WhatsAppFloatingButton: React.FC = () => {
   const pathname = usePathname();
@@ -13,8 +14,8 @@ export const WhatsAppFloatingButton: React.FC = () => {
   );
 
   return (
-    // sits just above the chat assistant's button, which has the same size
-    <div className="fixed bottom-[6.5rem] right-4 z-50 sm:right-6">
+    // sits just above the chat assistant's button (same size), or in its place when the chat is hidden
+    <div className={`fixed right-4 z-50 sm:right-6 ${SHOW_CHATBOT ? "bottom-[6.5rem]" : "bottom-6"}`}>
       <a
         href={`https://wa.me/+17807195725?text=${whatsappMessage}`}
         target="_blank"

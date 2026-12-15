@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
+import { SHOW_FRANCHISE } from "@/lib/site/features";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -19,7 +20,7 @@ const CHECK_BUBBLE =
 //   NEXT_PUBLIC_DEPOSIT_PREMIUM_URL=https://buy.stripe.com/...
 //   NEXT_PUBLIC_DEPOSIT_COINVEST_STAKE_URL=https://buy.stripe.com/...
 //   NEXT_PUBLIC_DEPOSIT_STATIONS_2X12_URL=https://buy.stripe.com/...
-const DEPOSITS = [
+const ALL_DEPOSITS = [
     {
         key: "coinvestment",
         title: "Co-Investment",
@@ -68,6 +69,8 @@ const DEPOSITS = [
         url: process.env.NEXT_PUBLIC_DEPOSIT_STATIONS_2X12_URL || "",
     },
 ];
+
+const DEPOSITS = ALL_DEPOSITS.filter((d) => SHOW_FRANCHISE || d.key !== "franchise");
 
 const STEPS = [
     { n: "1", title: "Choose", text: "Pick the deposit that matches what you are reserving." },

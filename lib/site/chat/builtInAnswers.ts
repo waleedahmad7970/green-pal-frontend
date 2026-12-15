@@ -1,6 +1,7 @@
 // Answers the chat gives without any AI. Prices of the Co-Invest tiers, products and
 // locations come from the database; the rest is the same wording the site pages use.
 import type { ChatLink, ChatReply } from "./types";
+import { SHOW_FRANCHISE } from "@/lib/site/features";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
@@ -72,13 +73,13 @@ interface Topic {
 }
 
 const TOPICS: Topic[] = [
-  {
+  ...(SHOW_FRANCHISE ? [{
     patterns: [/franchis/, /territor/, /\b(own|start|open)\b.*\bbusiness\b/, /\btraining\b/, /\bexperience\b/],
     answer: {
       text: "The Launch Franchise is $2,000 CAD in total. That covers one Pulse 8 station with 8 power banks ($1,000) and the training programme ($1,000).\n\nYou pay $600 on order and $1,400 on shipment. You keep 80% of net rental revenue. Income is not guaranteed.",
       links: [{ label: "Franchise details", href: "/franchise" }, CONTACT],
     },
-  },
+  }] : []),
   {
     patterns: [/co-? ?invest/, /invest/, /\b(tier|plan)s?\b/, /partner/],
     answer: coInvest,
@@ -139,9 +140,9 @@ const TOPICS: Topic[] = [
   {
     patterns: [/\b(price|prices|pricing|cost|costs|how much|fee|fees)\b/],
     answer: {
-      text: "Renting a power bank is paid by the hour. What would you like the price of: a franchise, a Co-Invest plan or an EV charger?",
+      text: "Renting a power bank is paid by the hour. What would you like the price of?",
       links: [
-        { label: "Franchise", href: "/franchise" },
+        ...(SHOW_FRANCHISE ? [{ label: "Franchise", href: "/franchise" }] : []),
         { label: "Co-Invest", href: "/plans" },
         { label: "EV charging", href: "/ev-products" },
       ],
@@ -149,7 +150,7 @@ const TOPICS: Topic[] = [
   },
   {
     patterns: [/^(hi|hey|hello|salam|assalam|good (morning|afternoon|evening))\b/],
-    answer: { text: "Hi! Ask me about renting a power bank, our locations, products, Co-Invest or the franchise." },
+    answer: { text: "Hi! Ask me about renting a power bank, our locations, products, Co-Invest or EV charging." },
   },
   {
     patterns: [/\b(thanks|thank you|thx)\b/],
