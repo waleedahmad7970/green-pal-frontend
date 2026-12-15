@@ -15,6 +15,7 @@ import { lightLogo, logo, whiteLogo } from "@/public/icons";
 import { useAdminAuth } from "@/lib/admin/auth";
 import { useCartStore } from "@/lib/site/useCartStore";
 import { clearCartLocalOnly } from "@/lib/site/cartSync";
+import { SHOW_FRANCHISE } from "@/lib/site/features";
 
 const sectionLinks = [
   { label: "Elegance", href: "/#elegance" },
@@ -28,11 +29,11 @@ const pageLinks = [
   { label: "Home", href: "/" },
   { label: "Co-Invest", href: "/plans" },
   { label: "Products", href: "/products" },
-  { label: "EV Charging", href: "/ev-products", highlight: true },
-  { label: "Franchise", href: "/franchise" },
+  ...(SHOW_FRANCHISE ? [{ label: "License Fee", href: "/franchise" }] : []),
   // { label: "Investment Plans", href: "/plans" },
   { label: "Events", href: "/event" },
   { label: "About", href: "/about" },
+  { label: "EV Charging", href: "/ev-products", highlight: true },
   { label: "Contact", href: "/contact" },
 ];
 //

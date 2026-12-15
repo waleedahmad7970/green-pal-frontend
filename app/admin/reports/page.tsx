@@ -128,10 +128,10 @@ export default function AdminReportsPage() {
       [],
       ["Deposits (CAD, non-refundable)", "Count", "Amount (CAD)"],
       ["All deposits", dep.count, dep.amount.toFixed(2)],
-      ["Franchise", dep.byType.franchise.count, dep.byType.franchise.amount.toFixed(2)],
+      ["License Fee", dep.byType.franchise.count, dep.byType.franchise.amount.toFixed(2)],
       ["Co-Investment", dep.byType.coinvestment.count, dep.byType.coinvestment.amount.toFixed(2)],
       ["Premium", dep.byType.premium.count, dep.byType.premium.amount.toFixed(2)],
-      ["Franchisee Full Payment", dep.byType.franchise_full.count, dep.byType.franchise_full.amount.toFixed(2)],
+      ["License Full Payment", dep.byType.franchise_full.count, dep.byType.franchise_full.amount.toFixed(2)],
       ["Co-Invest 25% Stake", dep.byType.coinvest_stake.count, dep.byType.coinvest_stake.amount.toFixed(2)],
       ["2x 12-Slot Stations", dep.byType.stations_2x12.count, dep.byType.stations_2x12.amount.toFixed(2)],
       ...DEPOSIT_STATUS_ORDER.map((s) => [`Status: ${s}`, dep.byStatus[s]?.count ?? 0, (dep.byStatus[s]?.amount ?? 0).toFixed(2)]),
@@ -225,7 +225,7 @@ export default function AdminReportsPage() {
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 mb-4">
               <Stat label="Deposits received" value={dep.count} sub={`${money(dep.amount)} CAD`} />
               <Stat
-                label="Franchise"
+                label="License Fee"
                 value={dep.byType.franchise.count}
                 sub={`${money(dep.byType.franchise.amount)} CAD`}
               />
@@ -240,7 +240,7 @@ export default function AdminReportsPage() {
                 sub={`${money(dep.byType.premium.amount)} CAD`}
               />
               <Stat
-                label="Franchisee Full Payment"
+                label="License Full Payment"
                 value={dep.byType.franchise_full.count}
                 sub={`${money(dep.byType.franchise_full.amount)} CAD`}
               />

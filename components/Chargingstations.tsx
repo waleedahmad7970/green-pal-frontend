@@ -33,8 +33,10 @@ export default function ChargingStationsSpotlight() {
       try {
         setIsLoading(true);
         const data = await fetchProducts();
+        // EV products show only on their own page (/ev-products)
         const filterProducts = data?.filter(
-          (product) => product?.purchaseType === "inquiry",
+          (product) =>
+            product?.purchaseType === "inquiry" && product?.productLine !== "ev",
         );
         setProducts(filterProducts);
       } catch (err) {

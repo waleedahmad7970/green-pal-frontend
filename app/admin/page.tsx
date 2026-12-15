@@ -207,7 +207,7 @@ export default function AdminDashboardPage() {
               delta={money(depositsThisMonthAmount)}
             />
             <StatCard
-              label="Franchise deposits"
+              label="License fee deposits"
               value={String(depStats.byType.franchise.count)}
               delta={money(depStats.byType.franchise.amount)}
             />
@@ -222,7 +222,7 @@ export default function AdminDashboardPage() {
               delta={money(depStats.byType.premium.amount)}
             />
             <StatCard
-              label="Franchisee full payments"
+              label="License full payments"
               value={String(depStats.byType.franchise_full.count)}
               delta={money(depStats.byType.franchise_full.amount)}
             />

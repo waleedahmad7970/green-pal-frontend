@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { SHOW_FRANCHISE } from "@/lib/site/features";
 import { motion } from "motion/react";
 import Link from "next/link";
 
@@ -107,9 +108,11 @@ export default function CTA({
                                 Co-funded - we build it together and split revenue 50/50.
                             </li>
 
-                            <li>
-                                Franchise - your station on the Greenpal network.
-                            </li>
+                            {SHOW_FRANCHISE && (
+                                <li>
+                                    License - your station on the Greenpal network. License fee starting from $1,000 CAD.
+                                </li>
+                            )}
                         </ul>
                     </motion.div>
                 </div>

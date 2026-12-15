@@ -16,14 +16,14 @@ const CHECK_BUBBLE =
     "bg-signal text-ink flex items-center justify-center shrink-0 rounded-full";
 
 // ---------- CONFIG (edit content here) ----------
-const FRANCHISE = {
-    price: "$2,000",
+const LICENSE = {
+    price: "$1,000",
     currency: "CAD",
-    priceLabel: "Launch Franchise — total investment",
+    priceLabel: "License fee — starting from",
 };
 
 const STATS = [
-    { value: "$2,000", label: "Total investment (CAD)" },
+    { value: "$1,000", label: "License fee, starting from (CAD)" },
     { value: "80%", label: "Of rental revenue is yours" },
     { value: "3 days", label: "Station ships after payment" },
     { value: "3 years", label: "Initial term, renews" },
@@ -31,7 +31,7 @@ const STATS = [
 
 const INCLUDED = [
     { title: "1 × Pulse 8 station", text: "Countertop station with 8 power banks. You own it.", value: "$1,000" },
-    { title: "Training programme", text: "Territory registration, franchise training, launch kit, marketing assets, platform access and launch support.", value: "$1,000" },
+    { title: "License fee", text: "Territory registration, training programme, launch kit, marketing assets, platform access and launch support.", value: "$1,000" },
 ];
 
 const BENEFITS = [
@@ -129,7 +129,7 @@ const RISKS = [
 const FAQ = [
     {
         q: "What does $2,000 CAD cover?",
-        a: "One Pulse 8 station with 8 power banks ($1,000) plus the full training and onboarding programme ($1,000). You pay 30% ($600) on order and 70% ($1,400) on shipment.",
+        a: "One Pulse 8 station with 8 power banks ($1,000) plus the license fee ($1,000), which includes the full training and onboarding programme. You pay 30% ($600) on order and 70% ($1,400) on shipment.",
     },
     {
         q: "Do I need experience?",
@@ -145,7 +145,7 @@ const FAQ = [
     },
     {
         q: "What are my ongoing costs?",
-        a: "Your own time, travel and placement work. The revenue splits are the ongoing terms with Greenpal. The full fee picture is in the franchise agreement, so review it before signing.",
+        a: "Your own time, travel and placement work. The revenue splits are the ongoing terms with Greenpal. The full fee picture is in the agreement, so review it before signing.",
     },
     {
         q: "What if a station breaks or a bank goes missing?",
@@ -279,7 +279,7 @@ function FaqList() {
     );
 }
 
-export default function FranchisePage() {
+export default function LicenseFeePage() {
     return (
         <div className="min-h-screen bg-surface text-current transition-colors duration-500 pt-28 md:pt-36 pb-28">
             <div className="relative z-10 container-edit">
@@ -299,7 +299,7 @@ export default function FranchisePage() {
                             <span className="relative inline-flex w-2 h-2 rounded-full bg-signal" />
                         </span>
                         <span className="font-mono text-xs uppercase tracking-[0.22em] font-semibold text-signal-dim dark:text-signal">
-                            Franchise Opportunity
+                            License Opportunity
                         </span>
                     </motion.div>
 
@@ -329,7 +329,7 @@ export default function FranchisePage() {
                             href="/contact"
                             className={`inline-flex items-center justify-center px-8 py-4 rounded-full text-lg ${BTN}`}
                         >
-                            Apply for a Franchise
+                            Apply for a License
                         </Link>
                         <a
                             href="#how-it-works"
@@ -368,18 +368,20 @@ export default function FranchisePage() {
                     >
                         <div className="flex flex-col justify-center">
                             <span className="font-mono text-xs uppercase tracking-wider text-signal-dim dark:text-signal font-semibold mb-3">
-                                {FRANCHISE.priceLabel}
+                                {LICENSE.priceLabel}
                             </span>
                             <div className="flex items-baseline gap-3 flex-wrap mb-4">
                                 <span className="font-display font-extrabold text-6xl sm:text-7xl tracking-tight">
-                                    {FRANCHISE.price}
+                                    {LICENSE.price}
                                 </span>
                                 <span className="font-display font-bold text-xl text-muted">
-                                    {FRANCHISE.currency}
+                                    {LICENSE.currency}
                                 </span>
                             </div>
                             <p className="font-body text-sm text-muted leading-relaxed mb-2 max-w-md">
-                                Pay <strong className="text-current">30% ($600)</strong> when
+                                With one Pulse 8 station ($1,000), the Launch package is{" "}
+                                <strong className="text-current">$2,000 in total</strong>. Pay{" "}
+                                <strong className="text-current">30% ($600)</strong> when
                                 you order and <strong className="text-current">70% ($1,400)</strong>{" "}
                                 when your station ships. It ships within 3 days.
                             </p>
@@ -399,7 +401,7 @@ export default function FranchisePage() {
 
                         <div>
                             <h2 className="font-display font-bold text-xl sm:text-2xl tracking-tight mb-5">
-                                What is included
+                                What the $2,000 Launch package includes
                             </h2>
                             <ul className="space-y-5">
                                 {INCLUDED.map((item) => (
@@ -429,7 +431,7 @@ export default function FranchisePage() {
 
                 {/* --- BENEFITS --- */}
                 <Section>
-                    <SectionHead title="Why franchise with us." />
+                    <SectionHead title="Why get a license with us." />
                     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 items-stretch">
                         {BENEFITS.map((b, i) => (
                             <motion.div
@@ -544,7 +546,7 @@ export default function FranchisePage() {
                 <Section>
                     <SectionHead
                         title="Start small. Grow when ready."
-                        sub="You are reading about the Launch Franchise, the entry tier. Bigger tiers are there when you want more stations."
+                        sub="You are reading about the Launch package, the entry tier. Bigger tiers are there when you want more stations."
                     />
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
                         {TIERS.map((t) => (
@@ -731,7 +733,7 @@ export default function FranchisePage() {
 
                 {/* --- FAQ --- */}
                 <Section>
-                    <SectionHead title="FAQ" sub="Questions about the Greenpal franchise." />
+                    <SectionHead title="FAQ" sub="Questions about the Greenpal license." />
                     <FaqList />
                 </Section>
 

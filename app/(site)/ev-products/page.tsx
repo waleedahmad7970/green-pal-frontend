@@ -294,12 +294,12 @@ export default function EvProductsPage() {
   // product cards fade up row by row (home page style); runs again when the list changes
   const gridRef = useRef<HTMLUListElement>(null);
   useGsapReveal(gridRef, [loading, visible.map((p) => p._id || p.model).join("|")]);
-  // once the products are in, the page is taller: re-measure the scroll animations one time
+  // the sections below the products move when the list loads or is filtered: re-measure their animations
   useEffect(() => {
     if (loading) return;
     const id = requestAnimationFrame(() => ScrollTrigger.refresh());
     return () => cancelAnimationFrame(id);
-  }, [loading]);
+  }, [loading, visible.length]);
 
   const toggle = (group: string, value: string) =>
     setSelected((s) => {
@@ -567,29 +567,7 @@ export default function EvProductsPage() {
       />
 
       <div className="container-edit max-w-7xl mx-auto">
-        {/* about heading and figure cards */}
-        <section aria-label="Why Greenpal" className="pt-16 md:pt-24">
-          <AboutHead />
-          <StatCards products={products} loading={loading} />
-        </section>
-      </div>
-
-      {/* full-width black installation band */}
-      {!loading && (
-        <section
-          id="install-help"
-          aria-label="Installation help"
-          className="mt-20 md:mt-28 scroll-mt-20"
-        >
-          <InstallHelp
-            products={products}
-            onShopInstall={showInstallProducts}
-          />
-        </section>
-      )}
-
-      <div className="container-edit max-w-7xl mx-auto">
-        <header id="shop" className="mt-20 md:mt-28 scroll-mt-28">
+        <header id="shop" className="pt-16 md:pt-24 scroll-mt-20">
           <SectionHead
             eyebrow="The full range"
             title="EV charging"
@@ -911,6 +889,28 @@ export default function EvProductsPage() {
           </section>
         </div>
       </div>
+
+      <div className="container-edit max-w-7xl mx-auto">
+        {/* about heading and figure cards */}
+        <section aria-label="Why Greenpal" className="pt-16 md:pt-24">
+          <AboutHead />
+          <StatCards products={products} loading={loading} />
+        </section>
+      </div>
+
+      {/* full-width black installation band */}
+      {!loading && (
+        <section
+          id="install-help"
+          aria-label="Installation help"
+          className="mt-20 md:mt-28 scroll-mt-20"
+        >
+          <InstallHelp
+            products={products}
+            onShopInstall={showInstallProducts}
+          />
+        </section>
+      )}
 
       {/* full-width dark band */}
       <section

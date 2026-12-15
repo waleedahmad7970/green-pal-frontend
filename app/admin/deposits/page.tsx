@@ -15,10 +15,10 @@ import {
 
 // Badge shown for each deposit type (keys match depositType saved by the backend)
 const TYPE_BADGE: Record<string, { label: string; className: string }> = {
-  franchise: { label: "Franchise", className: "bg-violet-400/15 text-violet-300" },
+  franchise: { label: "License Fee", className: "bg-violet-400/15 text-violet-300" },
   coinvestment: { label: "Co-Investment", className: "bg-sky-400/15 text-sky-300" },
   premium: { label: "Premium", className: "bg-emerald-400/15 text-emerald-300" },
-  franchise_full: { label: "Franchisee Full", className: "bg-rose-400/15 text-rose-300" },
+  franchise_full: { label: "License Full", className: "bg-rose-400/15 text-rose-300" },
   coinvest_stake: { label: "Co-Invest 25%", className: "bg-orange-400/15 text-orange-300" },
   stations_2x12: { label: "2x 12-Slot", className: "bg-cyan-400/15 text-cyan-300" },
   custom: { label: "Custom", className: "bg-fuchsia-400/15 text-fuchsia-300" },
@@ -93,10 +93,10 @@ export default function AdminDepositsPage() {
             className="bg-transparent text-sm font-body border border-sand/15 rounded-lg px-3 py-2 outline-none cursor-pointer text-sand"
           >
             <option value="" className="bg-ink">All types</option>
-            <option value="franchise" className="bg-ink">Franchise</option>
+            <option value="franchise" className="bg-ink">License Fee</option>
             <option value="coinvestment" className="bg-ink">Co-Investment</option>
             <option value="premium" className="bg-ink">Premium</option>
-            <option value="franchise_full" className="bg-ink">Franchisee Full Payment</option>
+            <option value="franchise_full" className="bg-ink">License Full Payment</option>
             <option value="coinvest_stake" className="bg-ink">Co-Invest 25% Stake</option>
             <option value="stations_2x12" className="bg-ink">2x 12-Slot Stations</option>
             <option value="custom" className="bg-ink">Custom (admin links)</option>

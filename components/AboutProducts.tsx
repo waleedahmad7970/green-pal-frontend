@@ -21,7 +21,8 @@ export default function AboutProducts() {
       try {
         setIsLoading(true);
         const data = await fetchProducts();
-        setAllProducts(data);
+        // EV products show only on their own page (/ev-products)
+        setAllProducts(data.filter((p) => p.productLine !== "ev"));
       } catch (err: any) {
         console.error("Failed to fetch products:", err);
         setError("Failed to load products from server. Please try again later.");
