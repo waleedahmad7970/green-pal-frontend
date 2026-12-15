@@ -74,10 +74,10 @@ interface Topic {
 
 const TOPICS: Topic[] = [
   ...(SHOW_FRANCHISE ? [{
-    patterns: [/franchis/, /territor/, /\b(own|start|open)\b.*\bbusiness\b/, /\btraining\b/, /\bexperience\b/],
+    patterns: [/franchis|licen[sc]e/, /territor/, /\b(own|start|open)\b.*\bbusiness\b/, /\btraining\b/, /\bexperience\b/],
     answer: {
-      text: "The Launch Franchise is $2,000 CAD in total. That covers one Pulse 8 station with 8 power banks ($1,000) and the training programme ($1,000).\n\nYou pay $600 on order and $1,400 on shipment. You keep 80% of net rental revenue. Income is not guaranteed.",
-      links: [{ label: "Franchise details", href: "/franchise" }, CONTACT],
+      text: "The license fee starts from $1,000 CAD and includes your territory registration and training. With one Pulse 8 station and 8 power banks ($1,000), the Launch package is $2,000 CAD in total.\n\nYou pay $600 on order and $1,400 on shipment. You keep 80% of net rental revenue. Income is not guaranteed.",
+      links: [{ label: "License details", href: "/franchise" }, CONTACT],
     },
   }] : []),
   {
@@ -142,7 +142,7 @@ const TOPICS: Topic[] = [
     answer: {
       text: "Renting a power bank is paid by the hour. What would you like the price of?",
       links: [
-        ...(SHOW_FRANCHISE ? [{ label: "Franchise", href: "/franchise" }] : []),
+        ...(SHOW_FRANCHISE ? [{ label: "License fee", href: "/franchise" }] : []),
         { label: "Co-Invest", href: "/plans" },
         { label: "EV charging", href: "/ev-products" },
       ],
@@ -150,7 +150,7 @@ const TOPICS: Topic[] = [
   },
   {
     patterns: [/^(hi|hey|hello|salam|assalam|good (morning|afternoon|evening))\b/],
-    answer: { text: "Hi! Ask me about renting a power bank, our locations, products, Co-Invest or EV charging." },
+    answer: { text: "Hi! Ask me about renting a power bank, our locations, products, the license fee, Co-Invest or EV charging." },
   },
   {
     patterns: [/\b(thanks|thank you|thx)\b/],

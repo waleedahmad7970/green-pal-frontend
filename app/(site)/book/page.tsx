@@ -32,11 +32,11 @@ const ALL_DEPOSITS = [
     },
     {
         key: "franchise",
-        title: "Franchise",
+        title: "License Fee",
         label: "Initial deposit",
         amount: "$600",
         currency: "CAD",
-        text: "Reserve your territory as a Greenpal franchise partner with an initial deposit.",
+        text: "Reserve your territory as a Greenpal license partner with an initial deposit.",
         url: process.env.NEXT_PUBLIC_DEPOSIT_FRANCHISE_URL || "",
     },
     {

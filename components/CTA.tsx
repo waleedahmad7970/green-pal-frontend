@@ -110,7 +110,7 @@ export default function CTA({
 
                             {SHOW_FRANCHISE && (
                                 <li>
-                                    Franchise - your station on the Greenpal network.
+                                    License - your station on the Greenpal network. License fee starting from $1,000 CAD.
                                 </li>
                             )}
                         </ul>

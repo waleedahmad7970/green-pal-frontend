@@ -17,7 +17,7 @@ const HINT_SEEN_KEY = "greenpal-chat-hint-seen";
 const SUGGESTIONS = [
   { icon: Smartphone, text: "How does renting work?" },
   { icon: MapPin, text: "Where are your stations?" },
-  ...(SHOW_FRANCHISE ? [{ icon: Store, text: "How much is a franchise?" }] : []),
+  ...(SHOW_FRANCHISE ? [{ icon: Store, text: "How much is the license fee?" }] : []),
   { icon: HandCoins, text: "What are the Co-Invest plans?" },
   { icon: PlugZap, text: "Which EV chargers do you have?" },
 ];
