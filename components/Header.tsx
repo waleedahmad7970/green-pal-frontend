@@ -29,7 +29,7 @@ const pageLinks = [
   { label: "Home", href: "/" },
   { label: "Co-Invest", href: "/plans" },
   { label: "Products", href: "/products" },
-  ...(SHOW_FRANCHISE ? [{ label: "License Fee", href: "/franchise" }] : []),
+  ...(SHOW_FRANCHISE ? [{ label: "License Fee", href: "/license-fee" }] : []),
   // { label: "Investment Plans", href: "/plans" },
   { label: "Events", href: "/event" },
   { label: "About", href: "/about" },

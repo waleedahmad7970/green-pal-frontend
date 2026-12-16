@@ -77,7 +77,7 @@ const TOPICS: Topic[] = [
     patterns: [/franchis|licen[sc]e/, /territor/, /\b(own|start|open)\b.*\bbusiness\b/, /\btraining\b/, /\bexperience\b/],
     answer: {
       text: "The license fee starts from $1,000 CAD and includes your territory registration and training. With one Pulse 8 station and 8 power banks ($1,000), the Launch package is $2,000 CAD in total.\n\nYou pay $600 on order and $1,400 on shipment. You keep 80% of net rental revenue. Income is not guaranteed.",
-      links: [{ label: "License details", href: "/franchise" }, CONTACT],
+      links: [{ label: "License details", href: "/license-fee" }, CONTACT],
     },
   }] : []),
   {
@@ -142,7 +142,7 @@ const TOPICS: Topic[] = [
     answer: {
       text: "Renting a power bank is paid by the hour. What would you like the price of?",
       links: [
-        ...(SHOW_FRANCHISE ? [{ label: "License fee", href: "/franchise" }] : []),
+        ...(SHOW_FRANCHISE ? [{ label: "License fee", href: "/license-fee" }] : []),
         { label: "Co-Invest", href: "/plans" },
         { label: "EV charging", href: "/ev-products" },
       ],
