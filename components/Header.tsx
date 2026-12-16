@@ -90,6 +90,8 @@ export default function Header() {
   const userMenuRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
   const router = useRouter();
+  // Cart icon only on the EV shop pages (list + single product)
+  const showCart = pathname === "/ev-products" || pathname.startsWith("/products/");
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
@@ -210,18 +212,20 @@ export default function Header() {
           </Link>
 
           {/* ---------- CART ---------- */}
-          <Link
-            href="/cart"
-            aria-label={mounted && cartQty > 0 ? `Cart, ${cartQty} items` : "Cart"}
-            className="relative w-9 h-9 rounded-full border line-rule bg-[rgb(var(--bg)/0.7)] backdrop-blur-md flex items-center justify-center hover:opacity-80 transition-opacity"
-          >
-            <CartIcon />
-            {mounted && cartQty > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#02d683] text-ink text-[10px] font-bold flex items-center justify-center">
-                {cartQty > 99 ? "99+" : cartQty}
-              </span>
-            )}
-          </Link>
+          {showCart && (
+            <Link
+              href="/cart"
+              aria-label={mounted && cartQty > 0 ? `Cart, ${cartQty} items` : "Cart"}
+              className="relative w-9 h-9 rounded-full border line-rule bg-[rgb(var(--bg)/0.7)] backdrop-blur-md flex items-center justify-center hover:opacity-80 transition-opacity"
+            >
+              <CartIcon />
+              {mounted && cartQty > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#02d683] text-ink text-[10px] font-bold flex items-center justify-center">
+                  {cartQty > 99 ? "99+" : cartQty}
+                </span>
+              )}
+            </Link>
+          )}
 
           {/* ---------- USER ICON + POPUP ---------- */}
           {!mounted ? (
