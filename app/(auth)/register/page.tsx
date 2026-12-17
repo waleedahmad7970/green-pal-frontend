@@ -106,9 +106,8 @@ export default function RegisterPage() {
                 >
                     {({ isSubmitting }) => (
                         <Form className="space-y-5 font-body">
-                          {renderField("name", "Full Name", "text", "Enter your full name")}
-{renderField("email", "Email Address", "email", "Enter your email address")}
-
+                            {renderField("name", "Full Name", "text", "Enter your full name")}
+                            {renderField("email", "Email Address", "email", "Enter your email address")}
                             {renderField("password", "Password", "password", "••••••••")}
 
                             <button
