@@ -85,6 +85,12 @@ export default function Footer() {
                 <a href="#" className="hover:text-sand transition-colors">
                   Digital Product Policy
                 </a>
+                <a href="/refund-ev-policy" className="hover:text-sand transition-colors">
+                  Refund EV Policy
+                </a>
+                <a href="/return-ev-policy" className="hover:text-sand transition-colors">
+                  Return EV Policy
+                </a>
               </nav>
             </div>
           </div>
