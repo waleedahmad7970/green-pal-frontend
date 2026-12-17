@@ -14,6 +14,7 @@ export interface MyOrder {
     color?: string;
   }[];
   quantity: number;
+  shippingFee?: number;
   total: number;
   status: "pending" | "processing" | "completed" | "cancelled";
   isPaid: boolean;

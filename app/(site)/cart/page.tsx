@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
+import { Truck } from "lucide-react";
 import { useAdminAuth } from "@/lib/admin/auth";
 import {
   cartCount,
@@ -293,9 +294,21 @@ export default function CartPage() {
                     <span>{money(installTotal)}</span>
                   </div>
                 )}
+                {/* Hidden for now. Remove this comment wrapper to show it again.
                 <div className="flex justify-between text-muted">
-                  <span>Shipping &amp; taxes</span>
+                  <span>Taxes</span>
                   <span>Confirmed by our team</span>
+                </div>
+                */}
+              </div>
+              {/* Delivery note only; the delivery fee is shown on the checkout page */}
+              <div className="mt-5 flex items-center gap-3 rounded-2xl bg-signal/10 border border-signal/25 px-4 py-3">
+                <span className="shrink-0 w-9 h-9 rounded-full bg-signal text-ink flex items-center justify-center">
+                  <Truck className="w-[18px] h-[18px]" aria-hidden="true" />
+                </span>
+                <div className="font-body leading-tight">
+                  <p className="text-sm font-semibold">Same-day delivery</p>
+                  <p className="text-xs text-muted mt-0.5">Shipped via Canada Post, within Canada</p>
                 </div>
               </div>
               <div className="flex justify-between items-baseline border-t line-rule mt-5 pt-5">
