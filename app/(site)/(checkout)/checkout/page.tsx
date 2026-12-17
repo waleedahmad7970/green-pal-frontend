@@ -7,6 +7,7 @@ import { useAdminAuth } from "@/lib/admin/auth";
 import { cartCount, cartTotal, hasInstallation, installationCost, lineKey, needsColor, useCartStore } from "@/lib/site/useCartStore";
 import { createEmbeddedCheckout } from "@/lib/site/services/cart";
 import { getStripe } from "@/lib/stripe/client";
+import { SHIPPING } from "@/lib/site/shipping";
 
 const money = (n: number) => `$${n.toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -77,7 +78,8 @@ export default function CheckoutPage() {
     );
   }
 
-  const total = cartTotal(items);
+  // Stripe adds the same flat delivery fee to the payment (set in the backend)
+  const total = cartTotal(items) + SHIPPING.fee;
 
   return (
     <main className="min-h-screen bg-surface pt-32 pb-24">
@@ -108,15 +110,15 @@ export default function CheckoutPage() {
                 <li key={lineKey(i)}>
                   <div className="flex justify-between gap-4">
                     <span>
-                      {i.name}
+                      <span className="font-semibold">{i.name}</span>
                       {i.color && <span className="text-muted"> · {i.color}</span>}{" "}
                       <span className="text-muted">× {i.quantity}</span>
                     </span>
                     <span>{money(i.price * i.quantity)}</span>
                   </div>
                   {hasInstallation(i) && (
-                    <div className="flex justify-between gap-4 text-muted mt-1 pl-3">
-                      <span>
+                    <div className="flex justify-between gap-4 mt-1 pl-3">
+                      <span className="text-signal-dim font-medium">
                         Installation{" "}
                         {i.installation?.priceType === "per_order" ? "(per order)" : `× ${i.quantity}`}
                       </span>
@@ -126,11 +128,18 @@ export default function CheckoutPage() {
                 </li>
               ))}
             </ul>
+            <div className="flex justify-between gap-4 font-body text-sm border-t line-rule mt-4 pt-4">
+              <span>
+                Delivery
+                <span className="block text-xs text-muted">{SHIPPING.label}</span>
+              </span>
+              <span>{money(SHIPPING.fee)}</span>
+            </div>
             <div className="flex justify-between items-baseline border-t line-rule mt-5 pt-5">
               <span className="font-display font-bold">Total (CAD)</span>
               <span className="font-display font-extrabold text-2xl">{money(total)}</span>
             </div>
-            <p className="font-body text-xs text-muted mt-3">Shipping &amp; taxes are confirmed by our team.</p>
+            <p className="font-body text-xs text-muted mt-3">Delivery is within Canada only. Taxes are confirmed by our team.</p>
           </aside>
         </div>
       </div>
