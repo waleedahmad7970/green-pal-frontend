@@ -8,7 +8,7 @@ import Script from "next/script";
 // Never loaded during local work, so no local sessions are recorded:
 // not with `npm run dev`, and not on a local address (localhost,
 // 127.x, ::1, 0.0.0.0, 10.x, 172.16-31.x, 192.168.x, *.local).
-const CONTENTSQUARE_TAG_URL = "https://t.contentsquare.net/uxa/78b3dac275376.js";
+const CONTENTSQUARE_TAG_URL = "https://t.contentsquare.net/uxa/90ff9109ba6a7.js";
 
 function isLocalHost(host: string) {
   return (
