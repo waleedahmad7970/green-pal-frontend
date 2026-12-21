@@ -21,12 +21,25 @@ export async function startCartCheckout(items: CartItem[]): Promise<string> {
 }
 
 // Same as above, but the payment form is shown inside our own /checkout page (embedded Stripe)
-export async function createEmbeddedCheckout(items: CartItem[]): Promise<string> {
+export interface CheckoutAmounts {
+  shippingFee: number; // delivery fee the backend charges for this order
+  total: number; // what Stripe charges, delivery included
+}
+
+// onAmounts receives the delivery fee and total the backend decided, for the order summary
+export async function createEmbeddedCheckout(
+  items: CartItem[],
+  onAmounts?: (amounts: CheckoutAmounts) => void,
+): Promise<string> {
   const data: any = await apiClient.post("/payments/cart-checkout", {
     items: toPayload(items),
     embedded: true,
   });
-  const secret = data?.clientSecret || data?.data?.clientSecret;
+  const body = data?.clientSecret ? data : data?.data;
+  const secret = body?.clientSecret;
   if (!secret) throw new Error("No payment session returned");
+  if (onAmounts && typeof body?.shippingFee === "number" && typeof body?.total === "number") {
+    onAmounts({ shippingFee: body.shippingFee, total: body.total });
+  }
   return secret;
 }
