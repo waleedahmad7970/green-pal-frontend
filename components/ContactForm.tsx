@@ -4,6 +4,13 @@ import { useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { motion } from "motion/react";
 import { submitContact } from "@/lib/site/services/contact";
+import {
+  CANADIAN_PHONE_ERROR,
+  CANADIAN_PHONE_PLACEHOLDER,
+  formatCanadianPhone,
+  isValidCanadianPhone,
+  withCountryCode,
+} from "@/lib/helpers/helper";
 const ContactLocationsMap = dynamic(() => import("./Contactlocationsmap"), {
   ssr: false,
 });
@@ -16,20 +23,6 @@ const AVAILABILITY_SLOTS = [
   "Evening (4 – 6 PM MT)",
   "Anytime",
 ];
-
-// Canadian / North American numbers: (780) 719-5725
-const formatCanadianPhone = (raw: string) => {
-  let digits = raw.replace(/\D/g, "");
-  if (digits.startsWith("1")) digits = digits.slice(1); // drop the +1 country code
-  digits = digits.slice(0, 10);
-  if (digits.length < 4) return digits.length ? `(${digits}` : "";
-  if (digits.length < 7) return `(${digits.slice(0, 3)}) ${digits.slice(3)}`;
-  return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
-};
-
-// 10 digits; area code and exchange cannot start with 0 or 1
-const isValidCanadianPhone = (value: string) =>
-  /^[2-9]\d{2}[2-9]\d{6}$/.test(value.replace(/\D/g, ""));
 
 export default function ContactForm() {
   const btnRef = useRef<HTMLButtonElement>(null);
@@ -55,7 +48,7 @@ export default function ContactForm() {
     if (!formRef.current) return;
 
     if (!isValidCanadianPhone(phone)) {
-      setPhoneError("Enter a valid Canadian phone number, e.g. (780) 555-1234");
+      setPhoneError(CANADIAN_PHONE_ERROR);
       return;
     }
     setPhoneError(null);
@@ -81,7 +74,7 @@ export default function ContactForm() {
       const response = await submitContact({
         name,
         email,
-        phone: `+1 ${phone}`,
+        phone: withCountryCode(phone),
         availability,
         subject: `New Venue Inquiry from ${name}`,
         message: finalMessage,
@@ -130,7 +123,7 @@ export default function ContactForm() {
                   type="tel"
                   inputMode="tel"
                   autoComplete="tel-national"
-                  placeholder="(780) 555-1234"
+                  placeholder={CANADIAN_PHONE_PLACEHOLDER}
                   value={phone}
                   onChange={(v) => {
                     setPhone(formatCanadianPhone(v));

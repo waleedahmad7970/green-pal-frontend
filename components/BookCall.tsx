@@ -10,7 +10,13 @@ import {
   type BookingResult,
   type BookingSlot,
 } from "@/lib/site/services/bookings";
-import { formatCanadianPhone, isValidCanadianPhone } from "@/lib/helpers/canadianPhone";
+import {
+  CANADIAN_PHONE_ERROR,
+  CANADIAN_PHONE_PLACEHOLDER,
+  formatCanadianPhone,
+  isValidCanadianPhone,
+  withCountryCode,
+} from "@/lib/helpers/helper";
 
 const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 const WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -122,7 +128,7 @@ export default function BookCall() {
     if (!slot || !selected) return;
 
     if (!isValidCanadianPhone(phone)) {
-      setPhoneError("Enter a valid Canadian phone number, e.g. (780) 555-1234");
+      setPhoneError(CANADIAN_PHONE_ERROR);
       return;
     }
     setPhoneError(null);
@@ -132,7 +138,7 @@ export default function BookCall() {
       const booked = await createBooking({
         name: name.trim(),
         email: email.trim(),
-        phone: `+1 ${phone}`,
+        phone: withCountryCode(phone),
         startsAt: slot.start,
       });
       setResult(booked);
@@ -367,7 +373,7 @@ export default function BookCall() {
                         type="tel"
                         inputMode="tel"
                         autoComplete="tel-national"
-                        placeholder="(780) 555-1234"
+                        placeholder={CANADIAN_PHONE_PLACEHOLDER}
                         value={phone}
                         onChange={(e) => {
                           setPhone(formatCanadianPhone(e.target.value));
