@@ -197,7 +197,7 @@ export default function ChargingStationsSpotlight() {
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
-                      router.push(`/products/${product.model.toLowerCase()}`);
+                      router.push(`/products/${encodeURIComponent(product.model.toLowerCase())}`);
                     }}
                     className="px-6 py-2.5 rounded-full bg-signal text-ink font-semibold text-sm hover:opacity-80 transition-opacity cursor-pointer"
                   >
