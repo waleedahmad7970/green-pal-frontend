@@ -33,13 +33,16 @@ const swatchOf = (name: string) => SWATCH[name.toLowerCase()] || name.toLowerCas
 
 const hrefOf = (p: Product) => `/products/${encodeURIComponent(p.model.toLowerCase())}`;
 
-/** EV chargers are sold by their brand name (e.g. Greenpal Volt Go); power products share generic names, so they keep the model */
-const titleOf = (p: Product) => (p.productLine === "ev" && p.productName?.trim()) || p.model;
+/** Swag (caps, pens, shirts...): category "Swag" in Admin */
+const isSwag = (p: Product) => String(p.category || "").trim().toLowerCase() === "swag";
 
-/** Specification rows: EV products use the filter tags the admin entered, power stations their fixed fields */
+/** EV chargers and swag are sold by their name (e.g. Greenpal Volt Go); power products share generic names, so they keep the model */
+const titleOf = (p: Product) => ((p.productLine === "ev" || isSwag(p)) && p.productName?.trim()) || p.model;
+
+/** Specification rows: EV products and swag use the details the admin entered (empty ones hidden), power stations their fixed fields */
 function specRows(product: Product): Row[] {
   const p = product as any;
-  if (product.productLine === "ev") {
+  if (product.productLine === "ev" || isSwag(product)) {
     const tags = new Map<string, string[]>();
     for (const a of product.attributes || []) {
       if (!a?.group?.trim() || !a?.value?.trim()) continue;
@@ -297,7 +300,7 @@ export default function ProductDetailPage() {
           {/* Right: details and buying */}
           <div className="lg:col-span-6 flex flex-col">
             <p className="font-body text-xs font-bold uppercase tracking-widest text-[#02a868] mb-2">
-              {[isEv ? "EV charging" : "Power stations", product.category].filter(Boolean).join(" · ")}
+              {(isSwag(product) ? [product.category] : [isEv ? "EV charging" : "Power stations", product.category]).filter(Boolean).join(" · ")}
             </p>
             <h1 className="font-display font-extrabold text-3xl md:text-5xl tracking-tight leading-[1.05] text-[rgb(var(--fg))]">
               {title}

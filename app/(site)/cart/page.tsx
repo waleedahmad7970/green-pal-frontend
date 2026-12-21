@@ -137,7 +137,7 @@ export default function CartPage() {
                   className="border line-rule bg-card rounded-3xl p-4 sm:p-5 flex gap-4 sm:gap-6"
                 >
                   <Link
-                    href={`/products/${item.model.toLowerCase()}`}
+                    href={`/products/${encodeURIComponent(item.model.toLowerCase())}`}
                     className="w-24 h-24 sm:w-28 sm:h-28 shrink-0 rounded-2xl bg-surface border line-rule flex items-center justify-center overflow-hidden"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}

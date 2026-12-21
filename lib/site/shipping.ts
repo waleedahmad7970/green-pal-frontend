@@ -1,7 +1,6 @@
-// Delivery for products bought online. One flat fee per order.
-// Must match the backend setting in greenpal-backend/src/config/shipping.js,
-// which is what Stripe actually charges. This copy is only for showing it.
+// Delivery for products bought online. One flat fee per order, decided by the backend
+// (greenpal-backend/src/config/shipping.js): $50, or $10 when the order has only Swag products.
+// The checkout page shows the fee the backend returns with the payment session.
 export const SHIPPING = {
-  fee: 50, // CAD, once per order
   label: "Same-day delivery via Canada Post",
 };

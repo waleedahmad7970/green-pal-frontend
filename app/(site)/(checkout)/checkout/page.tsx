@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAdminAuth } from "@/lib/admin/auth";
-import { cartCount, cartTotal, hasInstallation, installationCost, lineKey, needsColor, useCartStore } from "@/lib/site/useCartStore";
-import { createEmbeddedCheckout } from "@/lib/site/services/cart";
+import { cartCount, hasInstallation, installationCost, lineKey, needsColor, useCartStore } from "@/lib/site/useCartStore";
+import { createEmbeddedCheckout, type CheckoutAmounts } from "@/lib/site/services/cart";
 import { getStripe } from "@/lib/stripe/client";
 import { SHIPPING } from "@/lib/site/shipping";
 
@@ -18,6 +18,8 @@ export default function CheckoutPage() {
   const [mounted, setMounted] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  // Delivery fee and total from the backend, the same amounts Stripe charges
+  const [amounts, setAmounts] = useState<CheckoutAmounts | null>(null);
   const mountRef = useRef<HTMLDivElement>(null);
   const started = useRef(false);
 
@@ -45,7 +47,7 @@ export default function CheckoutPage() {
         const stripe = await getStripe();
         if (!stripe) throw new Error("Stripe could not be loaded");
         const checkout = await stripe.initEmbeddedCheckout({
-          fetchClientSecret: () => createEmbeddedCheckout(items),
+          fetchClientSecret: () => createEmbeddedCheckout(items, (a) => !cancelled && setAmounts(a)),
         });
         if (cancelled) return checkout.destroy();
         embedded = checkout;
@@ -78,8 +80,9 @@ export default function CheckoutPage() {
     );
   }
 
-  // Stripe adds the same flat delivery fee to the payment (set in the backend)
-  const total = cartTotal(items) + SHIPPING.fee;
+  // Delivery fee ($50, or $10 for Swag-only orders) is decided by the backend
+  const fee = amounts?.shippingFee ?? null;
+  const total = amounts ? amounts.total : null;
 
   return (
     <main className="min-h-screen bg-surface pt-32 pb-24">
@@ -133,11 +136,11 @@ export default function CheckoutPage() {
                 Delivery
                 <span className="block text-xs text-muted">{SHIPPING.label}</span>
               </span>
-              <span>{money(SHIPPING.fee)}</span>
+              <span>{fee === null ? "…" : money(fee)}</span>
             </div>
             <div className="flex justify-between items-baseline border-t line-rule mt-5 pt-5">
               <span className="font-display font-bold">Total (CAD)</span>
-              <span className="font-display font-extrabold text-2xl">{money(total)}</span>
+              <span className="font-display font-extrabold text-2xl">{total === null ? "…" : money(total)}</span>
             </div>
             <p className="font-body text-xs text-muted mt-3">Delivery is within Canada only. Taxes are confirmed by our team.</p>
           </aside>
