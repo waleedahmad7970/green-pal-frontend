@@ -3,6 +3,13 @@
 import { useId } from "react";
 import type { FormikProps } from "formik";
 import * as Yup from "yup";
+import {
+  CANADIAN_PHONE_ERROR,
+  CANADIAN_PHONE_PLACEHOLDER,
+  formatCanadianPhone,
+  isValidCanadianPhone,
+  withCountryCode,
+} from "@/lib/helpers/helper";
 
 // Name, email and phone for visitors who send an inquiry without logging in.
 // Logged-in customers don't see these: their account details are used instead.
@@ -23,22 +30,24 @@ export const inquirySchema = (isGuest: boolean) =>
             .required("Please enter your email so we can reply.")
             .email("Please enter a valid email.")
             .max(200, "Email is too long."),
+          // optional, but when given it must be a Canadian number
           phone: Yup.string()
             .trim()
-            .max(30, "Phone number is too long.")
-            .matches(/^[0-9+()\-.\s]*$/, "Please enter a valid phone number."),
+            .test("canadian-phone", CANADIAN_PHONE_ERROR, (v) => !v || isValidCanadianPhone(v)),
         }
       : {}),
   });
 
 /** The guest details to send with the inquiry (trimmed), or nothing for a logged-in customer */
 export const guestPayload = (v: GuestContact, isGuest: boolean): Partial<GuestContact> =>
-  isGuest ? { name: v.name.trim(), email: v.email.trim(), phone: v.phone.trim() } : {};
+  isGuest
+    ? { name: v.name.trim(), email: v.email.trim(), phone: v.phone.trim() ? withCountryCode(v.phone.trim()) : "" }
+    : {};
 
 const FIELDS: { key: keyof GuestContact; label: string; type: string; autoComplete: string; optional?: boolean }[] = [
   { key: "name", label: "Your name", type: "text", autoComplete: "name" },
   { key: "email", label: "Email", type: "email", autoComplete: "email" },
-  { key: "phone", label: "Phone", type: "tel", autoComplete: "tel", optional: true },
+  { key: "phone", label: "Phone (Canada)", type: "tel", autoComplete: "tel-national", optional: true },
 ];
 
 export default function GuestContactFields<T extends GuestContact>({
@@ -73,6 +82,12 @@ export default function GuestContactFields<T extends GuestContact>({
               aria-invalid={!!error}
               aria-describedby={error ? `${id}-${key}-error` : undefined}
               {...formik.getFieldProps(key)}
+              {...(key === "phone" && {
+                inputMode: "tel" as const,
+                placeholder: CANADIAN_PHONE_PLACEHOLDER,
+                onChange: (e: React.ChangeEvent<HTMLInputElement>) =>
+                  formik.setFieldValue("phone", formatCanadianPhone(e.target.value)),
+              })}
               className={`${inputClassName} ${error ? "!border-red-500" : ""}`}
             />
             {error && (

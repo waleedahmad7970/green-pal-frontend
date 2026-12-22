@@ -2,6 +2,13 @@
 
 import { useState } from "react";
 import { submitContact } from "@/lib/site/services/contact";
+import {
+  CANADIAN_PHONE_ERROR,
+  CANADIAN_PHONE_PLACEHOLDER,
+  formatCanadianPhone,
+  isValidCanadianPhone,
+  withCountryCode,
+} from "@/lib/helpers/helper";
 
 // License application form on the License Fee page.
 // Sends through the existing contact endpoint (POST /contact), so it shows up
@@ -28,18 +35,6 @@ const MODELS = ["Pulse 8", "Pulse 12", "Pulse 24", "Pulse 48"];
 
 const MACHINE_RANGES = ["1 machine", "2–5 machines", "6–10 machines", "11–25 machines", "26+ machines", "Not sure yet"];
 
-// Canadian / North American numbers: (780) 719-5725
-const formatCanadianPhone = (raw: string) => {
-    let digits = raw.replace(/\D/g, "");
-    if (digits.startsWith("1")) digits = digits.slice(1);
-    digits = digits.slice(0, 10);
-    if (digits.length < 4) return digits.length ? `(${digits}` : "";
-    if (digits.length < 7) return `(${digits.slice(0, 3)}) ${digits.slice(3)}`;
-    return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
-};
-
-const isValidCanadianPhone = (value: string) => /^[2-9]\d{2}[2-9]\d{6}$/.test(value.replace(/\D/g, ""));
-
 const FIELD =
     "w-full h-12 rounded-xl border line-rule [html[data-theme=dark]_&]:border-white/20 bg-transparent px-4 font-body text-[15px] text-current placeholder:text-muted/70 outline-none transition-colors focus:border-signal focus:ring-2 focus:ring-signal/20";
 const LABEL = "block font-body font-semibold text-sm mb-2";
@@ -58,7 +53,7 @@ export default function LicenseApplyForm() {
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         if (!isValidCanadianPhone(phone)) {
-            setPhoneError("Enter a valid Canadian phone number, e.g. (780) 555-1234");
+            setPhoneError(CANADIAN_PHONE_ERROR);
             return;
         }
         setPhoneError(null);
@@ -88,7 +83,7 @@ export default function LicenseApplyForm() {
             await submitContact({
                 name,
                 email: get("email"),
-                phone: `+1 ${phone}`,
+                phone: withCountryCode(phone),
                 subject: `License Application from ${name}`,
                 message,
             });
@@ -136,9 +131,10 @@ export default function LicenseApplyForm() {
                         id="la-phone"
                         name="phone"
                         type="tel"
+                        inputMode="tel"
                         required
                         autoComplete="tel-national"
-                        placeholder="(780) 555-1234"
+                        placeholder={CANADIAN_PHONE_PLACEHOLDER}
                         value={phone}
                         onChange={(e) => {
                             setPhone(formatCanadianPhone(e.target.value));
