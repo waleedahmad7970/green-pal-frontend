@@ -7,3 +7,6 @@ export const SHOW_FRANCHISE = true;
 export const SHOW_CHATBOT =
   process.env.NODE_ENV === "development" ||
   (process.env.NEXT_PUBLIC_API_URL || "").startsWith("https://dev-api.");
+
+/** Christmas look on the home page: top bar, hero greeting and falling snow. Set to false after the holidays. */
+export const SHOW_CHRISTMAS = true;

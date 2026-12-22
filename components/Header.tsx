@@ -15,7 +15,8 @@ import { lightLogo, logo, whiteLogo } from "@/public/icons";
 import { useAdminAuth } from "@/lib/admin/auth";
 import { useCartStore } from "@/lib/site/useCartStore";
 import { clearCartLocalOnly } from "@/lib/site/cartSync";
-import { SHOW_FRANCHISE } from "@/lib/site/features";
+import { SHOW_CHRISTMAS, SHOW_FRANCHISE } from "@/lib/site/features";
+import ChristmasTopBar from "./christmas/ChristmasTopBar";
 
 const sectionLinks = [
   { label: "Elegance", href: "/#elegance" },
@@ -159,6 +160,7 @@ export default function Header() {
           : "bg-transparent"
       }`}
     >
+      {SHOW_CHRISTMAS && pathname === "/" && <ChristmasTopBar hidden={scrolled} />}
       <div className="container-edit flex items-center justify-between h-20">
         {/* --- LOGO SWAP IS HERE --- */}
         <Link

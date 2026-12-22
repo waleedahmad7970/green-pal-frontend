@@ -14,6 +14,10 @@ import FAQAndCTA from "@/components/FAQAndCTA";
 import ForVenues from "@/components/ForVenues";
 import GreenpalNetwork from "@/components/GreenpalNetwork";
 import DeployedLocations from "@/components/DeployedLocationsSection";
+import ChristmasSnow from "@/components/christmas/ChristmasSnow";
+import ChristmasHero from "@/components/christmas/ChristmasHero";
+import ChristmasOffer from "@/components/christmas/ChristmasOffer";
+import { SHOW_CHRISTMAS } from "@/lib/site/features";
 
 export const metadata: Metadata = {
   // 'absolute' bypasses the root template so title doesn't become "... | Greenpal | Greenpal"
@@ -53,7 +57,9 @@ export const metadata: Metadata = {
 export default function Home() {
   return (
     <>
-      <Hero />
+      {SHOW_CHRISTMAS && <ChristmasSnow />}
+      {SHOW_CHRISTMAS ? <ChristmasHero /> : <Hero />}
+      {SHOW_CHRISTMAS && <ChristmasOffer />}
       <HowItWorks />
       <DeployedLocations />
       <MarqueeTicker />
