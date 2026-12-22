@@ -28,9 +28,14 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "/",
   },
+  // Square icons: Google shows the one next to search results only if it is square (48px or more)
   icons: {
-    icon: "/icon.svg",
-    apple: "/apple-touch-icon.png",
+    icon: [
+      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: { url: "/apple-touch-icon.png", sizes: "180x180" },
   },
   other: {
     "theme-color": "#02D683",
@@ -82,7 +87,7 @@ export default function RootLayout({
                 "@type": "Organization",
                 name: "Greenpal",
                 url: "https://thegreenpal.ca",
-                logo: "https://thegreenpal.ca/icon.svg",
+                logo: "https://thegreenpal.ca/logo-512.png",
                 description:
                   "Greenpal provides portable power bank rentals and shared charging stations for venues, events, airports, and malls across Canada.",
                 address: {
