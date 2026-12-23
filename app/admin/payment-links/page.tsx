@@ -296,7 +296,7 @@ export default function AdminPaymentLinksPage() {
                 <th className="p-4 font-normal">Amount</th>
                 <th className="p-4 font-normal">Customer</th>
                 <th className="p-4 font-normal">Status</th>
-                <th className="p-4 font-normal">Created</th>
+                <th className="p-4 font-normal">Created by</th>
                 <th className="p-4 font-normal">Actions</th>
               </tr>
             </thead>
@@ -330,8 +330,14 @@ export default function AdminPaymentLinksPage() {
                       </div>
                     )}
                   </td>
-                  <td className="p-4 text-sand/50 text-xs whitespace-nowrap">
-                    {new Date(l.createdAt).toLocaleString()}
+                  <td className="p-4 text-xs whitespace-nowrap">
+                    <div className="text-sand/80">
+                      {l.createdBy?.name || l.createdBy?.email || "—"}
+                    </div>
+                    {l.createdBy?.name && l.createdBy?.email && (
+                      <div className="text-sand/40">{l.createdBy.email}</div>
+                    )}
+                    <div className="text-sand/50 mt-1">{new Date(l.createdAt).toLocaleString()}</div>
                   </td>
                   <td className="p-4">
                     <div className="flex flex-wrap gap-3 items-center">

@@ -307,8 +307,8 @@ export default function CartPage() {
                   <Truck className="w-[18px] h-[18px]" aria-hidden="true" />
                 </span>
                 <div className="font-body leading-tight">
-                  <p className="text-sm font-semibold">Same-day delivery</p>
-                  <p className="text-xs text-muted mt-0.5">Shipped via Canada Post, within Canada</p>
+                  <p className="text-sm font-semibold">Same day shipping</p>
+                  <p className="text-xs text-muted mt-0.5">Shipping time up to 7 days across Canada</p>
                 </div>
               </div>
               <div className="flex justify-between items-baseline border-t line-rule mt-5 pt-5">

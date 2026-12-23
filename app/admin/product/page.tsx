@@ -44,6 +44,7 @@ const emptyProduct = {
   attributes: [] as { group: string; value: string }[],
   price: "",
   slots: "",
+  stationsCount: 1,
   installation: { available: false, price: "", priceType: "per_unit", required: false, description: "" },
 };
 
@@ -65,6 +66,12 @@ const ProductSchema = Yup.object().shape({
       otherwise: (s) => s.min(0, "Price cannot be negative").notRequired(),
     }),
   slots: Yup.number().typeError("Must be a number").min(0, "Slots cannot be negative").required("Slots is required"),
+  stationsCount: Yup.number()
+    .transform((value, original) => (original === "" || original === null ? undefined : value))
+    .typeError("Must be a number")
+    .integer("Whole number only")
+    .min(1, "At least 1")
+    .max(100, "At most 100"),
   productLine: Yup.string().oneOf(["power", "ev"]),
   badge: Yup.string().max(40, "Keep it under 40 characters"),
   compareAtPrice: Yup.number()
@@ -215,6 +222,7 @@ export default function AdminProductsPage() {
       badge: product.badge || "",
       description: product.description || "",
       compareAtPrice: product.compareAtPrice || "",
+      stationsCount: product.stationsCount || 1,
       attributes: Array.isArray(product.attributes) ? product.attributes.map((x: any) => ({ group: x.group || "", value: x.value || "" })) : [],
       installation: {
         ...emptyProduct.installation,
@@ -263,6 +271,8 @@ export default function AdminProductsPage() {
       ...values,
       price: values.price === "" || values.price == null ? 0 : Number(values.price),
       compareAtPrice: Number(values.compareAtPrice) || 0,
+      // stations in one unit, for the delivery fee ($50 per station)
+      stationsCount: Math.max(1, Math.floor(Number(values.stationsCount) || 1)),
       badge: (values.badge || "").trim(),
       description: (values.description || "").trim(),
       attributes: (values.attributes || [])
@@ -283,6 +293,9 @@ export default function AdminProductsPage() {
         ? values.protection.split(",").map((s: string) => s.trim()).filter(Boolean)
         : values.protection,
     };
+
+    // A new product with 1 station leaves the field out: the backend's default is 1 anyway
+    if (!editingProduct && formattedValues.stationsCount === 1) delete formattedValues.stationsCount;
 
     try {
       if (editingProduct) {
@@ -669,6 +682,8 @@ export default function AdminProductsPage() {
                         "number",
                       )}
                       {renderField("slots", "Slots *", "number", "e.g. 8")}
+                      {values.purchaseType === "buy" &&
+                        renderField("stationsCount", "Stations in this product (delivery $50 each)", "number", "1, or 2 for a two-station offer")}
                     </div>
                   </div>
 

@@ -14,6 +14,8 @@ export interface CustomPaymentLink {
   status: "active" | "paid" | "cancelled";
   paidCount: number;
   createdAt: string;
+  /** The admin who created the link (null for very old links or a deleted admin account) */
+  createdBy?: { _id: string; name?: string; email?: string } | null;
 }
 
 export interface NewPaymentLink {

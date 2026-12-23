@@ -180,6 +180,13 @@ export default function MyOrdersPage() {
                       </div>
                     ) : null}
 
+                    {o.gst ? (
+                      <div className="flex items-center justify-between gap-4 border-t line-rule mt-3 pt-3">
+                        <p className="font-body text-sm">GST (5%)</p>
+                        <p className="font-body text-sm text-muted shrink-0">{money(o.gst)}</p>
+                      </div>
+                    ) : null}
+
                     <div className="flex items-baseline justify-between border-t line-rule mt-4 pt-4">
                       <span className="font-display font-bold">Total paid (CAD)</span>
                       <span className="font-display font-extrabold text-xl">{money(o.total)}</span>

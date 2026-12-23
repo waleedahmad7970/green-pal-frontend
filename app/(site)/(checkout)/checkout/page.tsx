@@ -80,8 +80,10 @@ export default function CheckoutPage() {
     );
   }
 
-  // Delivery fee ($50, or $10 for Swag-only orders) is decided by the backend
+  // Delivery fee ($50 per station, or $10 for Swag-only orders) is decided by the backend
   const fee = amounts?.shippingFee ?? null;
+  // GST on products, installation and delivery, also decided by the backend
+  const gst = amounts?.gst ?? null;
   const total = amounts ? amounts.total : null;
 
   return (
@@ -138,11 +140,18 @@ export default function CheckoutPage() {
               </span>
               <span>{fee === null ? "…" : money(fee)}</span>
             </div>
+            {/* hidden only if the backend sent no GST at all */}
+            {!(amounts && amounts.gst === null) && (
+              <div className="flex justify-between gap-4 font-body text-sm mt-3">
+                <span>{amounts?.gstLabel || "GST (5%)"}</span>
+                <span>{gst === null ? "…" : money(gst)}</span>
+              </div>
+            )}
             <div className="flex justify-between items-baseline border-t line-rule mt-5 pt-5">
               <span className="font-display font-bold">Total (CAD)</span>
               <span className="font-display font-extrabold text-2xl">{total === null ? "…" : money(total)}</span>
             </div>
-            <p className="font-body text-xs text-muted mt-3">Delivery is within Canada only. Taxes are confirmed by our team.</p>
+            <p className="font-body text-xs text-muted mt-3">Shipping time up to 7 days across Canada. Delivery is $50 per station ($10 for Swag-only orders). GST applies to products and delivery.</p>
           </aside>
         </div>
       </div>

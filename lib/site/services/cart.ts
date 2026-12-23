@@ -23,10 +23,12 @@ export async function startCartCheckout(items: CartItem[]): Promise<string> {
 // Same as above, but the payment form is shown inside our own /checkout page (embedded Stripe)
 export interface CheckoutAmounts {
   shippingFee: number; // delivery fee the backend charges for this order
-  total: number; // what Stripe charges, delivery included
+  gst: number | null; // GST on products, installation and delivery (null = the backend sent none)
+  gstLabel: string; // e.g. "GST (5%)"
+  total: number; // what Stripe charges, GST and delivery included
 }
 
-// onAmounts receives the delivery fee and total the backend decided, for the order summary
+// onAmounts receives the delivery fee, GST and total the backend decided, for the order summary
 export async function createEmbeddedCheckout(
   items: CartItem[],
   onAmounts?: (amounts: CheckoutAmounts) => void,
@@ -39,7 +41,12 @@ export async function createEmbeddedCheckout(
   const secret = body?.clientSecret;
   if (!secret) throw new Error("No payment session returned");
   if (onAmounts && typeof body?.shippingFee === "number" && typeof body?.total === "number") {
-    onAmounts({ shippingFee: body.shippingFee, total: body.total });
+    onAmounts({
+      shippingFee: body.shippingFee,
+      gst: typeof body.gst === "number" ? body.gst : null,
+      gstLabel: body.gstLabel || "GST",
+      total: body.total,
+    });
   }
   return secret;
 }
