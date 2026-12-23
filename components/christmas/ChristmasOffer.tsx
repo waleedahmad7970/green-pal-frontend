@@ -17,7 +17,8 @@ export default function ChristmasOffer() {
       aria-labelledby="christmas-offer-title"
       className="relative overflow-hidden text-white bg-[#bb071c]"
     >
-      {/* Wide screens (1680px+): the whole banner is the background, so every colour matches. */}
+      {/* Wide screens (1680px+): the whole banner is the background, so every colour matches.
+          The section keeps the banner's shape (1493 x 640), so the stations and the T-shirt tag are never cut off. */}
       <Image
         src={offerBackground}
         alt=""
@@ -40,7 +41,7 @@ export default function ChristmasOffer() {
         strokeWidth={1.5}
       />
 
-      <div className="container-edit relative grid items-center gap-6 min-[1680px]:grid-cols-2 min-[1680px]:content-center py-10 sm:py-14 min-[1680px]:py-0 min-[1680px]:min-h-[600px]">
+      <div className="container-edit relative grid items-center gap-6 min-[1680px]:grid-cols-2 min-[1680px]:content-center py-10 sm:py-14 min-[1680px]:py-0 min-[1680px]:min-h-[calc(100vw*640/1493)]">
         {/* text */}
         <div className="relative z-10 min-[1680px]:pl-16 min-[1680px]:pt-12 text-center min-[1680px]:text-left">
           <h2
