@@ -6,7 +6,7 @@ import offerBackground from "@/public/promo/christmas-offer-bg.jpg";
 import styles from "./ChristmasOffer.module.css";
 
 /** Where the "Claim this offer" button goes. */
-const OFFER_LINK = `/products/${encodeURIComponent("Pulse 8 Duo")}`;
+export const OFFER_LINK = `/products/${encodeURIComponent("Pulse 8 Duo")}`;
 
 const GOLD = "#febc20";
 
@@ -83,7 +83,7 @@ export default function ChristmasOffer() {
                 <strong className="font-bold">Special Offer:</strong>{" "}
                 <br className="hidden sm:inline" />
                 <span className="whitespace-nowrap">
-                  December 2026 – January 31, 2027
+                  Ends December 31, 2026
                 </span>
               </p>
             </div>

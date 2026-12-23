@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import s from "./ChristmasHero.module.css";
+import { OFFER_LINK } from "./ChristmasOffer";
 
 // Festive colours used next to the brand green.
 const RED = "#e23a4e";
@@ -173,13 +174,13 @@ export default function ChristmasHero() {
               <span aria-hidden="true">🎁</span> Shop Holiday Swag
             </Link>
           </div>
-          <a
-            href="/plans"
+          <Link
+            href={OFFER_LINK}
             className={`${s.rise} mt-5 inline-block font-body text-sm font-semibold underline underline-offset-4 hover:text-[#02D683]`}
             style={vars({ "--delay": "0.6s" })}
           >
-            Or co-invest with GreenPal →
-          </a>
+            Or get 2 Pulse 8 stations for CAD $1,600 →
+          </Link>
         </div>
 
         <div className={`${s.treeIn} mx-auto w-60 sm:w-72 md:w-full max-w-[400px] -mb-2`}>
