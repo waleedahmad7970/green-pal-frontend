@@ -15,7 +15,8 @@ export interface MyOrder {
   }[];
   quantity: number;
   shippingFee?: number;
-  gst?: number; // GST paid (cart orders; 0 or missing on older orders)
+  processingFee?: number; // 2% card processing fee paid (0 or missing on older orders)
+  gst?: number; // GST paid (0 or missing on older orders)
   total: number;
   status: "pending" | "processing" | "completed" | "cancelled";
   isPaid: boolean;

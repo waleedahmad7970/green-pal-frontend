@@ -6,7 +6,12 @@ export interface CustomPaymentLink {
   title: string;
   description?: string;
   note?: string;
-  amount: number;
+  amount: number; // the price before the card fee and GST
+  processingFee?: number; // 2% card processing fee (0 on links made before the fee)
+  gst?: number;
+  total?: number; // what the customer pays by credit card
+  debitGst?: number;
+  debitTotal?: number; // what the customer pays by debit card (no fee; 0 on links made before the card choice)
   currency: string;
   customerName?: string;
   customerEmail?: string;

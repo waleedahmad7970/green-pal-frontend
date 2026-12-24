@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAdminAuth } from "@/lib/admin/auth";
 import { cartCount, hasInstallation, installationCost, lineKey, needsColor, useCartStore } from "@/lib/site/useCartStore";
-import { createEmbeddedCheckout, type CheckoutAmounts } from "@/lib/site/services/cart";
+import { createEmbeddedCheckout, type CardType, type CheckoutAmounts } from "@/lib/site/services/cart";
 import { getStripe } from "@/lib/stripe/client";
 import { SHIPPING } from "@/lib/site/shipping";
 
@@ -17,11 +17,17 @@ export default function CheckoutPage() {
   const { items } = useCartStore();
   const [mounted, setMounted] = useState(false);
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
+  // How the customer pays: credit card (+ 2% card processing fee) or debit card (no fee).
+  // Stripe refuses a card of the other type, so the choice decides the fee.
+  const [cardType, setCardType] = useState<CardType | null>(null);
+  // Bumped to load the payment form again after it failed (same card type)
+  const [attempt, setAttempt] = useState(0);
   // Delivery fee and total from the backend, the same amounts Stripe charges
   const [amounts, setAmounts] = useState<CheckoutAmounts | null>(null);
+  // Both totals, kept after the first session so the choice can show them
+  const [byCard, setByCard] = useState<CheckoutAmounts["byCard"]>(null);
   const mountRef = useRef<HTMLDivElement>(null);
-  const started = useRef(false);
 
   useEffect(() => setMounted(true), []);
 
@@ -35,19 +41,31 @@ export default function CheckoutPage() {
     else if (items.length === 0 || missingColor) router.replace("/cart");
   }, [mounted, isAuthed, items.length, missingColor, router]);
 
-  // Create the payment session once and load Stripe's form into this page
+  // Once the customer picks credit or debit: create the payment session and load Stripe's form.
+  // Picking the other type makes a new session for it.
   useEffect(() => {
-    if (!mounted || !isAuthed || items.length === 0 || missingColor || started.current) return;
-    started.current = true;
+    if (!mounted || !isAuthed || items.length === 0 || missingColor || !cardType) return;
     let embedded: { destroy: () => void } | null = null;
     let cancelled = false;
+    setLoading(true);
+    setError("");
+    setAmounts(null);
 
     (async () => {
       try {
         const stripe = await getStripe();
         if (!stripe) throw new Error("Stripe could not be loaded");
         const checkout = await stripe.initEmbeddedCheckout({
-          fetchClientSecret: () => createEmbeddedCheckout(items, (a) => !cancelled && setAmounts(a)),
+          fetchClientSecret: () =>
+            createEmbeddedCheckout(
+              items,
+              (a) => {
+                if (cancelled) return;
+                setAmounts(a);
+                if (a.byCard) setByCard(a.byCard);
+              },
+              cardType,
+            ),
         });
         if (cancelled) return checkout.destroy();
         embedded = checkout;
@@ -55,7 +73,7 @@ export default function CheckoutPage() {
         setLoading(false);
       } catch (e: any) {
         if (!cancelled) {
-          setError("Could not load the payment form. Please go back to your cart and try again.");
+          setError("Could not load the payment form. Please pick your card type again, or go back to your cart.");
           setLoading(false);
         }
       }
@@ -70,7 +88,7 @@ export default function CheckoutPage() {
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mounted, isAuthed]);
+  }, [mounted, isAuthed, cardType, attempt]);
 
   if (!mounted || !isAuthed || items.length === 0) {
     return (
@@ -82,7 +100,8 @@ export default function CheckoutPage() {
 
   // Delivery fee ($50 per station, or $10 for Swag-only orders) is decided by the backend
   const fee = amounts?.shippingFee ?? null;
-  // GST on products, installation and delivery, also decided by the backend
+  // 2% card processing fee and GST (on products, installation, delivery and the fee), also from the backend
+  const processingFee = amounts?.processingFee ?? null;
   const gst = amounts?.gst ?? null;
   const total = amounts ? amounts.total : null;
 
@@ -96,6 +115,42 @@ export default function CheckoutPage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           <section className="lg:col-span-7 order-2 lg:order-1">
+            <h2 className="font-display font-bold text-xl mb-3">How will you pay?</h2>
+            <div className="grid sm:grid-cols-2 gap-3 mb-6" role="radiogroup" aria-label="Card type">
+              {(
+                [
+                  ["debit", "Debit card", "No card fee"],
+                  ["credit", "Credit card", "+ 2% card processing fee"],
+                ] as const
+              ).map(([type, title, note]) => (
+                <button
+                  key={type}
+                  type="button"
+                  role="radio"
+                  aria-checked={cardType === type}
+                  onClick={() => {
+                    // the same type again only reloads after an error (otherwise the form is already there)
+                    if (type === cardType && error) setAttempt((n) => n + 1);
+                    setCardType(type);
+                  }}
+                  disabled={loading && cardType !== type}
+                  className={`text-left rounded-2xl border px-4 py-3 font-body transition-colors disabled:opacity-60 ${
+                    cardType === type ? "border-[#02d683] bg-[#02d683]/10" : "line-rule bg-card hover:border-[#02d683]/60"
+                  }`}
+                >
+                  <span className="flex items-center justify-between gap-3">
+                    <span className="font-semibold">{title}</span>
+                    {byCard && <span className="font-semibold">{money(byCard[type].total)}</span>}
+                  </span>
+                  <span className="block text-xs text-muted mt-0.5">{note}</span>
+                </button>
+              ))}
+            </div>
+            {!cardType && (
+              <p className="font-body text-sm text-muted py-4">
+                Choose debit or credit card to continue. Stripe only accepts the type of card you choose.
+              </p>
+            )}
             {loading && <div className="animate-pulse font-body text-muted py-10">Loading secure payment form…</div>}
             {error && (
               <div className="border line-rule bg-card rounded-2xl p-6 font-body text-sm">
@@ -140,6 +195,13 @@ export default function CheckoutPage() {
               </span>
               <span>{fee === null ? "…" : money(fee)}</span>
             </div>
+            {/* credit card only; hidden for debit and if the backend sent no card fee at all */}
+            {cardType === "credit" && !(amounts && amounts.processingFee === null) && (
+              <div className="flex justify-between gap-4 font-body text-sm mt-3">
+                <span>{amounts?.processingFeeLabel || "Card processing fee (2%)"}</span>
+                <span>{processingFee === null ? "…" : money(processingFee)}</span>
+              </div>
+            )}
             {/* hidden only if the backend sent no GST at all */}
             {!(amounts && amounts.gst === null) && (
               <div className="flex justify-between gap-4 font-body text-sm mt-3">
@@ -151,7 +213,7 @@ export default function CheckoutPage() {
               <span className="font-display font-bold">Total (CAD)</span>
               <span className="font-display font-extrabold text-2xl">{total === null ? "…" : money(total)}</span>
             </div>
-            <p className="font-body text-xs text-muted mt-3">Shipping time up to 7 days across Canada. Delivery is $50 per station ($10 for Swag-only orders). GST applies to products and delivery.</p>
+            <p className="font-body text-xs text-muted mt-3">Shipping time up to 7 days across Canada. Delivery is $50 per station ($10 for Swag-only orders). A 2% card processing fee applies to credit cards only. GST applies to products, delivery and the card fee.</p>
           </aside>
         </div>
       </div>

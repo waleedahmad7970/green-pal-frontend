@@ -331,8 +331,9 @@ export default function CartPage() {
                     : "Sign in to check out"}
               </button>
               <p className="font-body text-xs text-muted mt-3 text-center">
-                Secure card payment through Stripe. You will enter your delivery
-                address on the checkout page.
+                Secure card payment through Stripe. Delivery and GST are added
+                at checkout (plus a 2% card processing fee on credit cards; no
+                fee on debit cards), where you also enter your delivery address.
               </p>
               <Link
                 href="/products"

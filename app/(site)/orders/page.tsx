@@ -180,6 +180,13 @@ export default function MyOrdersPage() {
                       </div>
                     ) : null}
 
+                    {o.processingFee ? (
+                      <div className="flex items-center justify-between gap-4 border-t line-rule mt-3 pt-3">
+                        <p className="font-body text-sm">Card processing fee (2%)</p>
+                        <p className="font-body text-sm text-muted shrink-0">{money(o.processingFee)}</p>
+                      </div>
+                    ) : null}
+
                     {o.gst ? (
                       <div className="flex items-center justify-between gap-4 border-t line-rule mt-3 pt-3">
                         <p className="font-body text-sm">GST (5%)</p>

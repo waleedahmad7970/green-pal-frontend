@@ -10,8 +10,14 @@ import {
   fetchPaymentLinks,
   type CustomPaymentLink,
 } from "@/lib/admin/services/paymentLinkAdminService";
+import { CARD_FEE_LABEL, cardChargesFor } from "@/lib/helpers/cardFee";
 
-const money = (l: CustomPaymentLink) => `$${l.amount.toFixed(2)} ${l.currency.toUpperCase()}`;
+const fmt = (n: number, currency: string) => `$${n.toFixed(2)} ${currency.toUpperCase()}`;
+// What the customer pays: debit card (no fee) / credit card (+ 2% fee). Older links: one amount.
+const money = (l: CustomPaymentLink) =>
+  l.debitTotal && l.debitTotal > 0 && l.total
+    ? `Debit ${fmt(l.debitTotal, l.currency)} · Credit ${fmt(l.total, l.currency)}`
+    : fmt(l.total && l.total > 0 ? l.total : l.amount, l.currency);
 
 const STATUS_STYLE: Record<CustomPaymentLink["status"], string> = {
   active: "bg-emerald-400/15 text-emerald-300",
@@ -179,6 +185,17 @@ export default function AdminPaymentLinksPage() {
                   required
                 />
               </FormField>
+              {Number(form.amount) >= 1 && (() => {
+                const credit = cardChargesFor(Number(form.amount), "credit");
+                const debit = cardChargesFor(Number(form.amount), "debit");
+                return (
+                  <p className="text-sand/50 text-xs -mt-2 mb-3">
+                    Customer pays by debit card <span className="text-sand">{fmt(debit.total, form.currency)}</span> (amount + GST{" "}
+                    {fmt(debit.gst, form.currency)}) or by credit card <span className="text-sand">{fmt(credit.total, form.currency)}</span>{" "}
+                    (+ {CARD_FEE_LABEL.toLowerCase()} {fmt(credit.processingFee, form.currency)} and GST on it). They choose on the pay page.
+                  </p>
+                );
+              })()}
             </div>
             <FormField label="Currency">
               <select
@@ -293,7 +310,7 @@ export default function AdminPaymentLinksPage() {
             <thead>
               <tr className="text-left text-sand/40 border-b border-sand/10">
                 <th className="p-4 font-normal">Title</th>
-                <th className="p-4 font-normal">Amount</th>
+                <th className="p-4 font-normal">Customer pays</th>
                 <th className="p-4 font-normal">Customer</th>
                 <th className="p-4 font-normal">Status</th>
                 <th className="p-4 font-normal">Created by</th>
@@ -307,7 +324,12 @@ export default function AdminPaymentLinksPage() {
                     {l.title}
                     {l.note && <div className="text-sand/40 text-xs">{l.note}</div>}
                   </td>
-                  <td className="p-4 text-sand/70 whitespace-nowrap">{money(l)}</td>
+                  <td className="p-4 text-sand/70 whitespace-nowrap">
+                    {money(l)}
+                    {(l.processingFee || 0) > 0 && (
+                      <div className="text-sand/40 text-xs">{fmt(l.amount, l.currency)} + GST (+ 2% fee on credit)</div>
+                    )}
+                  </td>
                   <td className="p-4 text-sand/70">
                     {l.customerName || l.customerEmail ? (
                       <>

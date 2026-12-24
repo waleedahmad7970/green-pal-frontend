@@ -2,23 +2,50 @@
 
 import { useTableSort, SortTh, type SortAccessors } from "@/components/admin/sort";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import toast from "react-hot-toast";
 import { useInvoiceStore } from "@/lib/admin/slices/useInvoiceStore";
-import { listOrders } from "@/lib/admin/services/orders";
-import type { Order } from "@/lib/admin/types";
+import { AdminModal, PageHeader, StatusBadge } from "@/components/admin/ui";
+import InvoiceForm from "@/components/admin/InvoiceForm";
+import InvoiceSettingsForm from "@/components/admin/InvoiceSettingsForm";
+import { formatDate, formatMoney, invoiceDetails, type InvoiceSettings } from "@/lib/admin/utils/invoiceDetails";
+import { downloadInvoicePdf, invoicePdfBase64 } from "@/lib/admin/utils/invoicePdf";
 import {
-  AdminModal,
-  PageHeader,
-} from "@/components/admin/ui";
-import { safeFormatDate } from "@/lib/helpers/helper";
-import { formatMoney, invoiceDetails } from "@/lib/admin/utils/invoiceDetails";
-import { downloadInvoicePdf } from "@/lib/admin/utils/invoicePdf";
+  cancelInvoice,
+  createInvoiceDraft,
+  getInvoiceSettings,
+  saveInvoiceSettings,
+  sendInvoice,
+  updateInvoice,
+  updateInvoiceDraft,
+  type InvoiceDraftInput,
+} from "@/lib/admin/services/invoices";
+import { fetchProducts } from "@/lib/admin/services/productService";
+
+const invoiceSort: SortAccessors<any> = {
+  id: (i) => i.number || (i._id || i.id || "").slice(-6),
+  customer: (i) => i?.customerName,
+  amount: (i) => i?.amount || 0,
+  issued: (i) => (i?.issuedAt ? new Date(i.issuedAt).getTime() : null),
+  due: (i) => (i?.dueAt ? new Date(i.dueAt).getTime() : null),
+  status: (i) => i?.status,
+};
 
 const iconBtn =
   "w-9 h-9 rounded-lg border border-sand/15 text-sand/70 hover:text-signal hover:border-signal transition-colors flex items-center justify-center";
+const textBtn = "text-xs hover:underline whitespace-nowrap";
+
+const OPEN = ["sent", "overdue", "pending"];
+// Invoice dates are Greenpal's calendar day (Alberta), the same as on the server
+const albertaDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Edmonton" }).format(d);
+const today = () => albertaDay(new Date());
+const daysFromToday = (n: number) => albertaDay(new Date(Date.now() + (Number(n) || 0) * 86400000));
+// The PDF that goes with the email says "due", not "draft"
+const asSent = (inv: any) => (inv.status === "draft" ? { ...inv, status: "sent", issuedAt: today() } : inv);
+const PDF_LIMIT = 90_000; // a bigger PDF is left out of the email (the email still has every detail and the Pay now button)
 
 // Full details of one invoice, shown in a popup (same numbers as the PDF)
-function InvoiceView({ invoice }: { invoice: any }) {
+function InvoiceView({ invoice, settings }: { invoice: any; settings: InvoiceSettings | null }) {
   const d = invoiceDetails(invoice);
   const label = "text-[10px] uppercase tracking-wider text-sand/40";
   return (
@@ -27,10 +54,11 @@ function InvoiceView({ invoice }: { invoice: any }) {
         <div><p className={label}>Invoice #</p><p className="font-mono text-sand">{d.invoiceNumber}</p></div>
         <div><p className={label}>Order #</p><p className="font-mono text-sand">{d.orderNumber}</p></div>
         <div><p className={label}>Type</p><p>{d.orderType}</p></div>
-        <div><p className={label}>Status</p><p className="capitalize">{d.status}</p></div>
+        <div><p className={label}>Status</p><StatusBadge status={d.status} /></div>
         <div><p className={label}>Issued</p><p>{d.issued}</p></div>
         <div><p className={label}>Due</p><p>{d.due}</p></div>
         <div><p className={label}>Paid on</p><p>{d.paidOn}</p></div>
+        {invoice.createdBy?.name && <div><p className={label}>Created by</p><p>{invoice.createdBy.name}</p></div>}
       </div>
 
       <div>
@@ -64,6 +92,9 @@ function InvoiceView({ invoice }: { invoice: any }) {
           {d.delivery > 0 && (
             <div className="flex justify-between"><span className="text-sand/50">Delivery</span><span>{formatMoney(d.delivery)}</span></div>
           )}
+          {d.processingFee > 0 && (
+            <div className="flex justify-between"><span className="text-sand/50">Card processing fee (2%)</span><span>{formatMoney(d.processingFee)}</span></div>
+          )}
           {d.gst > 0 && (
             <div className="flex justify-between"><span className="text-sand/50">GST (5%)</span><span>{formatMoney(d.gst)}</span></div>
           )}
@@ -74,7 +105,14 @@ function InvoiceView({ invoice }: { invoice: any }) {
         </div>
       </div>
 
-      {d.payment && (
+      {d.notes && (
+        <div>
+          <p className={label}>Note to the customer</p>
+          <p className="mt-1 whitespace-pre-line">{d.notes}</p>
+        </div>
+      )}
+
+      {d.payment ? (
         <div>
           <p className={label}>Payment</p>
           <p className="mt-1">{d.payment.method} · paid on {d.paidOn}</p>
@@ -84,11 +122,18 @@ function InvoiceView({ invoice }: { invoice: any }) {
             </a>
           )}
         </div>
+      ) : (
+        d.payLink && d.status !== "draft" && (
+          <div>
+            <p className={label}>Pay now link</p>
+            <p className="mt-1 text-xs break-all text-sand/60">{d.payLink}</p>
+          </div>
+        )
       )}
 
       <button
         type="button"
-        onClick={() => downloadInvoicePdf(invoice)}
+        onClick={() => downloadInvoicePdf(invoice, settings)}
         className="w-full h-11 rounded-full bg-signal text-ink font-display font-bold hover:opacity-90 transition-opacity"
       >
         Download PDF
@@ -97,38 +142,124 @@ function InvoiceView({ invoice }: { invoice: any }) {
   );
 }
 
-const invoiceSort: SortAccessors<any> = {
-  id: (i) => (i._id || i.id || "").slice(-6),
-  customer: (i) => i?.customerName,
-  amount: (i) => i?.amount || 0,
-  issued: (i) => (i?.issuedAt ? new Date(i.issuedAt).getTime() : null),
-  due: (i) => (i?.dueAt ? new Date(i.dueAt).getTime() : null),
-  status: (i) => i?.status,
-};
-
 export default function AdminInvoicesPage() {
-  const { invoices, loading, fetchInvoices, } = useInvoiceStore();
-  const [orders, setOrders] = useState<Order[]>([]);
+  const { invoices, loading, fetchInvoices } = useInvoiceStore();
   const { sorted: sortedInvoices, sort, toggle } = useTableSort(invoices as any[], invoiceSort);
   const [viewing, setViewing] = useState<any | null>(null);
+  const [editing, setEditing] = useState<any | null>(null); // a draft, or {} for a new invoice
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settings, setSettings] = useState<InvoiceSettings | null>(null);
+  const [products, setProducts] = useState<any[]>([]);
+  const [busy, setBusy] = useState("");
+
+  // The real settings are needed for the PDF and the settings form: never fall back to the defaults
+  // silently (an emailed PDF would miss the GST number, and saving the form would wipe saved values)
+  const loadSettings = useCallback(() => {
+    getInvoiceSettings()
+      .then((s) => setSettings(s))
+      .catch(() => toast.error("Could not load the invoice settings. Please refresh the page before sending."));
+  }, []);
 
   useEffect(() => {
     fetchInvoices();
-    listOrders().then((res) => {
-      const orderData = (res as any)?.data || res || [];
-      setOrders(Array.isArray(orderData) ? orderData : []);
-    }).catch(console.error);
-  }, [fetchInvoices]);
+    loadSettings();
+    fetchProducts()
+      .then((list: any[]) => setProducts(Array.isArray(list) ? list.filter((p) => !p.isDeleted) : []))
+      .catch(() => setProducts([]));
+  }, [fetchInvoices, loadSettings]);
 
+  const total = invoices.reduce((s, i: any) => s + (i.amount || 0), 0);
 
+  const send = async (inv: any) => {
+    if (!settings) {
+      toast.error("The invoice settings have not loaded yet. Please wait a moment or refresh the page.");
+      loadSettings();
+      fetchInvoices();
+      return;
+    }
+    setBusy(inv._id);
+    try {
+      let pdf = await invoicePdfBase64(asSent(inv), settings);
+      if (pdf.length > PDF_LIMIT) pdf = "";
+      await sendInvoice(inv._id, pdf);
+    } catch (e: unknown) {
+      // API errors come as text and were shown as a toast already; a PDF problem was not
+      if (typeof e !== "string") toast.error("The invoice could not be sent. It is saved as a draft: try Send again.");
+    } finally {
+      setBusy("");
+      fetchInvoices(); // sent or not, the list must show the invoice (Save & send saved it first)
+    }
+  };
 
-  const total = invoices.reduce((s, i) => s + (i.amount || 0), 0);
+  const saveDraft = async (data: InvoiceDraftInput, sendNow: boolean) => {
+    setBusy("form");
+    try {
+      const saved = editing?._id ? await updateInvoiceDraft(editing._id, data) : await createInvoiceDraft(data);
+      setEditing(null);
+      if (sendNow && saved?._id) await send(saved);
+      else fetchInvoices();
+    } catch {
+      // the error was shown as a toast
+    } finally {
+      setBusy((b) => (b === "form" ? "" : b));
+    }
+  };
+
+  const cancel = async (inv: any) => {
+    if (!window.confirm(`Cancel invoice ${invoiceDetails(inv).invoiceNumber}? Its Pay now link will stop working.`)) return;
+    try {
+      await cancelInvoice(inv._id);
+      toast.success("Invoice cancelled");
+      fetchInvoices();
+    } catch {
+      // the error was shown as a toast
+    }
+  };
+
+  const markPaid = async (inv: any) => {
+    if (!window.confirm(`Mark invoice ${invoiceDetails(inv).invoiceNumber} as paid (e.g. paid by e-Transfer)?`)) return;
+    try {
+      await updateInvoice(inv._id, { status: "paid" });
+      fetchInvoices();
+    } catch {
+      // the error was shown as a toast
+    }
+  };
+
+  const copyLink = async (link: string) => {
+    try {
+      await navigator.clipboard.writeText(link);
+      toast.success("Pay now link copied");
+    } catch {
+      window.prompt("Copy the Pay now link:", link);
+    }
+  };
 
   return (
     <div>
       <PageHeader
         title="Invoices"
-        description={`${invoices.length} invoices, $${total?.toFixed(2)} total.`}
+        description={`${invoices.length} invoices, ${formatMoney(total)} total.`}
+        action={
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(true)}
+              disabled={!settings}
+              title={settings ? undefined : "Loading the saved settings…"}
+              className="px-4 py-2.5 rounded-lg border border-sand/15 text-sand/80 text-sm font-body hover:border-signal disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Invoice settings
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditing({})}
+              className="bg-signal text-ink font-body font-medium text-sm px-5 py-2.5 rounded-lg whitespace-nowrap"
+            >
+              + New invoice
+            </button>
+          </div>
+        }
       />
 
       {loading && invoices.length === 0 ? (
@@ -138,7 +269,7 @@ export default function AdminInvoicesPage() {
           <table className="w-full text-sm font-body">
             <thead>
               <tr className="text-left text-sand/40 border-b border-sand/10">
-                <SortTh label="Invoice ID" sortKey="id" sort={sort} onSort={toggle} />
+                <SortTh label="Invoice #" sortKey="id" sort={sort} onSort={toggle} />
                 <SortTh label="Customer" sortKey="customer" sort={sort} onSort={toggle} />
                 <SortTh label="Amount" sortKey="amount" sort={sort} onSort={toggle} />
                 <SortTh label="Issued" sortKey="issued" sort={sort} onSort={toggle} />
@@ -150,27 +281,25 @@ export default function AdminInvoicesPage() {
             <tbody>
               {sortedInvoices.map((i: any) => {
                 const invId = i._id || i.id || "";
+                const d = invoiceDetails(i);
+                const fromAdmin = i.source === "invoice";
                 return (
-                  <tr key={invId} className="border-b border-sand/5 last:border-0">
-                    <td className="p-4 text-sand/70 font-mono text-xs">{invId.slice(-6)}</td>
-                    <td className="p-4 text-sand">{i?.customerName}</td>
-                    <td className="p-4 text-sand/70">${(i?.amount || 0)?.toFixed(2)}</td>
-                    <td className="p-4 text-sand/50">{safeFormatDate(i?.issuedAt)}</td>
-                    <td className="p-4 text-sand/50">{safeFormatDate(i?.dueAt)}</td>
+                  <tr key={invId} className="border-b border-sand/5 last:border-0 align-top">
+                    <td className="p-4 text-sand/70 font-mono text-xs whitespace-nowrap">{d.invoiceNumber}</td>
+                    <td className="p-4 text-sand">
+                      {i?.customerName}
+                      {i?.customerEmail && <div className="text-sand/40 text-xs">{i.customerEmail}</div>}
+                      <div className="text-sand/30 text-xs">{d.orderType}</div>
+                    </td>
+                    <td className="p-4 text-sand/70 whitespace-nowrap">{formatMoney(i?.amount || 0)}</td>
+                    <td className="p-4 text-sand/50 whitespace-nowrap">{formatDate(i?.issuedAt)}</td>
+                    <td className="p-4 text-sand/50 whitespace-nowrap">{formatDate(i?.dueAt)}</td>
                     <td className="p-4">
-                      <span className="text-xs capitalize px-2.5 py-1 rounded-full border border-sand/15 text-sand/80">
-                        {i?.status}
-                      </span>
+                      <StatusBadge status={i?.status || "draft"} />
                     </td>
                     <td className="p-4">
                       <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setViewing(i)}
-                          title="View invoice"
-                          aria-label="View invoice"
-                          className={iconBtn}
-                        >
+                        <button type="button" onClick={() => setViewing(i)} title="View invoice" aria-label="View invoice" className={iconBtn}>
                           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7z" />
                             <circle cx="12" cy="12" r="3" />
@@ -178,7 +307,7 @@ export default function AdminInvoicesPage() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => downloadInvoicePdf(i)}
+                          onClick={() => downloadInvoicePdf(i, settings)}
                           title="Download invoice as PDF"
                           aria-label="Download invoice as PDF"
                           className={iconBtn}
@@ -188,6 +317,35 @@ export default function AdminInvoicesPage() {
                           </svg>
                         </button>
                       </div>
+                      {fromAdmin && (
+                        <div className="flex flex-wrap gap-x-3 gap-y-1 mt-2">
+                          {i.status === "draft" && (
+                            <button type="button" onClick={() => setEditing(i)} className={`${textBtn} text-sand/70`}>
+                              Edit
+                            </button>
+                          )}
+                          {(i.status === "draft" || i.status === "sent" || i.status === "overdue") && (
+                            <button type="button" disabled={busy === invId} onClick={() => send(i)} className={`${textBtn} text-signal disabled:opacity-50`}>
+                              {busy === invId ? "Sending…" : i.status === "draft" ? "Send" : "Resend"}
+                            </button>
+                          )}
+                          {OPEN.includes(i.status) && i.payLink && (
+                            <button type="button" onClick={() => copyLink(i.payLink)} className={`${textBtn} text-signal`}>
+                              Copy pay link
+                            </button>
+                          )}
+                          {OPEN.includes(i.status) && (
+                            <button type="button" onClick={() => markPaid(i)} className={`${textBtn} text-sand/70`}>
+                              Mark paid
+                            </button>
+                          )}
+                          {(i.status === "draft" || OPEN.includes(i.status)) && (
+                            <button type="button" onClick={() => cancel(i)} className={`${textBtn} text-rose-300`}>
+                              Cancel
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </td>
                   </tr>
                 );
@@ -197,12 +355,42 @@ export default function AdminInvoicesPage() {
         </div>
       )}
 
-      <AdminModal
-        open={!!viewing}
-        onClose={() => setViewing(null)}
-        title={viewing ? `Invoice #${invoiceDetails(viewing).invoiceNumber}` : "Invoice"}
-      >
-        {viewing && <InvoiceView invoice={viewing} />}
+      <AdminModal open={!!viewing} onClose={() => setViewing(null)} title={viewing ? `Invoice ${invoiceDetails(viewing).invoiceNumber}` : "Invoice"}>
+        {viewing && <InvoiceView invoice={viewing} settings={settings} />}
+      </AdminModal>
+
+      <AdminModal open={!!editing} onClose={() => setEditing(null)} title={editing?._id ? `Edit draft ${editing.number || ""}` : "New invoice"} wide>
+        {editing && (
+          <InvoiceForm
+            products={products}
+            initial={editing._id ? editing : undefined}
+            defaultDueDate={daysFromToday(settings?.defaultDueDays ?? 14)}
+            saving={busy === "form"}
+            onSubmit={saveDraft}
+            onCancel={() => setEditing(null)}
+          />
+        )}
+      </AdminModal>
+
+      <AdminModal open={settingsOpen} onClose={() => setSettingsOpen(false)} title="Invoice settings" wide>
+        {settingsOpen && (
+          <InvoiceSettingsForm
+            initial={settings}
+            saving={busy === "settings"}
+            onCancel={() => setSettingsOpen(false)}
+            onSave={async (values) => {
+              setBusy("settings");
+              try {
+                setSettings(await saveInvoiceSettings(values));
+                setSettingsOpen(false);
+              } catch {
+                // the error was shown as a toast
+              } finally {
+                setBusy("");
+              }
+            }}
+          />
+        )}
       </AdminModal>
     </div>
   );

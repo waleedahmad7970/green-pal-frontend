@@ -1,14 +1,16 @@
-// Builds and downloads an invoice PDF with the full details (same look as the inquiry PDF).
-import { formatMoney, invoiceDetails } from "./invoiceDetails";
+// Builds the invoice PDF (same look as the inquiry PDF): download it, or attach it to the invoice email.
+// Business details, GST number, notes and terms come from Admin > Invoices > Invoice settings.
+import { DEFAULT_INVOICE_SETTINGS, formatMoney, invoiceDetails, type InvoiceSettings } from "./invoiceDetails";
 
 const GREEN: [number, number, number] = [2, 214, 131];
 const INK: [number, number, number] = [18, 18, 18];
 const MUTED: [number, number, number] = [110, 110, 110];
 const LINE: [number, number, number] = [225, 225, 222];
 
-export async function downloadInvoicePdf(inv: any) {
+async function buildInvoicePdf(inv: any, settings?: Partial<InvoiceSettings> | null) {
   // Loaded on demand so the PDF library is not part of the page bundle
   const { jsPDF } = await import("jspdf");
+  const s: InvoiceSettings = { ...DEFAULT_INVOICE_SETTINGS, ...(settings || {}) };
   const d = invoiceDetails(inv);
 
   const doc = new jsPDF({ unit: "pt", format: "a4" });
@@ -24,8 +26,8 @@ export async function downloadInvoicePdf(inv: any) {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
     doc.setTextColor(...MUTED);
-    doc.text("Greenpal Canada · thegreenpal.ca · info@thegreenpal.ca · 780-719-5725", M, H - 42);
-    doc.text(`Generated ${new Date().toLocaleString()}`, W - M, H - 42, { align: "right" });
+    doc.text([s.businessName, s.website, s.email, s.phone].filter(Boolean).join(" · "), M, H - 42);
+    doc.text(`Invoice ${d.invoiceNumber}`, W - M, H - 42, { align: "right" });
   };
   // Starts a new page when the next block would run into the footer
   const room = (needed: number) => {
@@ -53,10 +55,40 @@ export async function downloadInvoicePdf(inv: any) {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
   doc.setTextColor(190, 190, 190);
-  doc.text(`Invoice #${d.invoiceNumber}`, W - M, 68, { align: "right" });
+  doc.text(d.invoiceNumber, W - M, 68, { align: "right" });
   doc.setFillColor(...GREEN);
   doc.rect(0, 90, W, 4, "F");
-  y = 130;
+  y = 122;
+
+  // From (our business) on the left, status stamp on the right
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(10);
+  doc.setTextColor(...INK);
+  doc.text(s.businessName, M, y);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(...MUTED);
+  let fy = y + 13;
+  for (const l of [...s.address.split(/\r?\n/), [s.email, s.phone].filter(Boolean).join(" · "), s.website].map((x) => x.trim()).filter(Boolean)) {
+    doc.text(l, M, fy);
+    fy += 12;
+  }
+  if (s.gstNumber) {
+    doc.setTextColor(...INK);
+    doc.text(`GST/HST No. ${s.gstNumber}`, M, fy);
+    fy += 12;
+  }
+  const stamp = d.status === "paid" ? "PAID" : d.status === "cancelled" ? "CANCELLED" : d.status === "overdue" ? "OVERDUE" : d.status === "draft" ? "DRAFT" : "DUE";
+  const stampColor: [number, number, number] = stamp === "PAID" ? GREEN : stamp === "OVERDUE" || stamp === "CANCELLED" ? [220, 60, 60] : INK;
+  doc.setDrawColor(...stampColor);
+  doc.setTextColor(...stampColor);
+  doc.setLineWidth(1.5);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(13);
+  const sw = doc.getTextWidth(stamp) + 24;
+  doc.roundedRect(W - M - sw, y - 14, sw, 26, 4, 4, "S");
+  doc.text(stamp, W - M - sw / 2, y + 4, { align: "center" });
+  y = Math.max(fy, y + 24) + 18;
 
   // Bill to (left) and invoice facts (right)
   const top = y;
@@ -72,20 +104,20 @@ export async function downloadInvoicePdf(inv: any) {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
   for (const l of [d.customer.email, d.customer.phone, ...d.customer.address].filter((v) => v && v !== "—")) {
-    doc.text(doc.splitTextToSize(l, W / 2 - M - 10), M, y);
-    y += 14;
+    const wrapped = doc.splitTextToSize(l, W / 2 - M - 10);
+    doc.text(wrapped, M, y);
+    y += 14 * wrapped.length;
   }
   const leftEnd = y;
 
   y = top;
   const facts: [string, string][] = [
     ["Invoice #", d.invoiceNumber],
-    ["Order #", d.orderNumber],
+    ...(d.orderNumber !== "—" ? ([["Order #", d.orderNumber]] as [string, string][]) : []),
     ["Type", d.orderType],
     ["Issued", d.issued],
     ["Due", d.due],
-    ["Paid on", d.paidOn],
-    ["Status", d.status.charAt(0).toUpperCase() + d.status.slice(1)],
+    ...(d.paidOn !== "—" ? ([["Paid on", d.paidOn]] as [string, string][]) : []),
   ];
   for (const [k, v] of facts) {
     doc.setFontSize(9);
@@ -157,36 +189,86 @@ export async function downloadInvoicePdf(inv: any) {
   };
   totalRow("Subtotal", formatMoney(d.subtotal));
   if (d.delivery > 0) totalRow("Delivery", formatMoney(d.delivery));
+  if (d.processingFee > 0) totalRow("Card processing fee (2%)", formatMoney(d.processingFee));
   if (d.gst > 0) totalRow("GST (5%)", formatMoney(d.gst));
   doc.setDrawColor(...GREEN);
   doc.setLineWidth(1.5);
   doc.line(colUnit - 80, y - 8, colTotal - 10, y - 8);
   y += 6;
-  totalRow("Total (CAD)", formatMoney(d.total), true);
+  totalRow(d.status === "paid" ? "Total paid (CAD)" : "Amount due (CAD)", formatMoney(d.total), true);
 
-  // Payment
-  if (d.payment) {
-    room(70);
-    y += 14;
+  const heading = (title: string) => {
     doc.setFont("helvetica", "bold");
     doc.setFontSize(11);
     doc.setTextColor(...INK);
-    doc.text("PAYMENT", M, y);
+    doc.text(title, M, y);
     doc.setDrawColor(...GREEN);
     doc.setLineWidth(1.5);
     doc.line(M, y + 6, M + 28, y + 6);
     y += 24;
     doc.setFont("helvetica", "normal");
     doc.setFontSize(10);
+  };
+
+  // How to pay (unpaid) or how it was paid
+  if (d.status !== "paid" && d.status !== "cancelled" && d.payLink) {
+    room(86);
+    y += 14;
+    heading("PAY ONLINE");
+    doc.setTextColor(...INK);
+    doc.text(`Pay securely by card before ${d.due}:`, M, y);
+    y += 15;
+    doc.setTextColor(...GREEN);
+    doc.textWithLink(d.payLink, M, y, { url: d.payLink });
+    y += 15;
+    doc.setTextColor(...MUTED);
+    doc.setFontSize(9);
+    doc.text("Debit card: no fee. Credit card: + 2% card processing fee, plus GST on the fee.", M, y);
+    doc.setFontSize(10);
+    y += 6;
+  } else if (d.payment) {
+    room(70);
+    y += 14;
+    heading("PAYMENT");
+    doc.setTextColor(...INK);
     doc.text(`${d.payment.method} · paid on ${d.paidOn}`, M, y);
     y += 15;
     if (d.payment.receiptUrl) {
       doc.setTextColor(...GREEN);
       doc.textWithLink("View the Stripe payment receipt", M, y, { url: d.payment.receiptUrl });
     }
+    y += 6;
+  }
+
+  // Note on this invoice, then the general notes and terms from the settings
+  for (const [title, text] of [["NOTE", d.notes], ["NOTES", d.notes ? "" : s.notes], ["TERMS", s.terms]] as [string, string][]) {
+    if (!text) continue;
+    const wrapped = doc.splitTextToSize(text, W - M * 2);
+    room(wrapped.length * 13 + 50);
+    y += 14;
+    heading(title);
+    doc.setTextColor(...MUTED);
+    doc.text(wrapped, M, y);
+    y += wrapped.length * 13;
   }
 
   footer();
+  return { doc, d };
+}
+
+const fileName = (d: ReturnType<typeof invoiceDetails>) => {
   const who = d.customer.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "customer";
-  doc.save(`invoice-${d.invoiceNumber}-${who}.pdf`);
+  return `invoice-${d.invoiceNumber}-${who}.pdf`;
+};
+
+/** Saves the invoice PDF to the computer */
+export async function downloadInvoicePdf(inv: any, settings?: Partial<InvoiceSettings> | null) {
+  const { doc, d } = await buildInvoicePdf(inv, settings);
+  doc.save(fileName(d));
+}
+
+/** The invoice PDF as base64 (to attach to the invoice email) */
+export async function invoicePdfBase64(inv: any, settings?: Partial<InvoiceSettings> | null) {
+  const { doc } = await buildInvoicePdf(inv, settings);
+  return String(doc.output("datauristring")).split(",")[1] || "";
 }

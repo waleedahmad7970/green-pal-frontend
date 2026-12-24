@@ -13,6 +13,7 @@ import {
   inputClass,
 } from "@/components/admin/ui";
 import { downloadInquiryPdf } from "@/lib/admin/utils/inquiryPdf";
+import { cardChargesFor } from "@/lib/helpers/cardFee";
 
 const statusOptions = ["pending", "meeting_scheduled", "cancelled"];
 
@@ -231,6 +232,17 @@ export default function AdminInquiriesPage() {
             className={inputClass}
           />
         </FormField>
+        {Number(priceInput) > 0 && (() => {
+              const debit = cardChargesFor(Number(priceInput), "debit");
+              const credit = cardChargesFor(Number(priceInput), "credit");
+              return (
+                <p className="text-sand/50 text-xs font-body -mt-2 mb-3">
+                  Customer pays by debit card <span className="text-sand">${debit.total.toFixed(2)} CAD</span> (price + GST) or by
+                  credit card <span className="text-sand">${credit.total.toFixed(2)} CAD</span> (+ card processing fee (2%) $
+                  {credit.processingFee.toFixed(2)} and GST on it). The email has both links.
+                </p>
+              );
+            })()}
         <p className="text-sand/40 text-xs font-body mb-6">
           This will create a Stripe Checkout link and send it to the customer.
           The link expires in 24 hours.

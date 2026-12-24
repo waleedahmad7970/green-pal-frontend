@@ -99,17 +99,20 @@ export function AdminModal({
   onClose,
   title,
   children,
+  wide = false,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   children: React.ReactNode;
+  /** Wider box, for forms with tables (e.g. a new invoice) */
+  wide?: boolean;
 }) {
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center px-3 sm:px-4">
       <div className="absolute inset-0 bg-black/60" onClick={onClose} />
-      <div className="relative bg-ink border border-sand/15 rounded-xl w-full max-w-lg p-5 md:p-8 max-h-[85vh] max-h-[85dvh] no-scrollbar overflow-y-auto">
+      <div className={`relative bg-ink border border-sand/15 rounded-xl w-full ${wide ? "max-w-3xl" : "max-w-lg"} p-5 md:p-8 max-h-[85vh] max-h-[85dvh] no-scrollbar overflow-y-auto`}>
         <div className="flex items-center justify-between mb-6">
           <h2 className="font-display text-xl font-semibold text-sand">{title}</h2>
           <button onClick={onClose} className="text-sand/50 hover:text-sand text-xl leading-none">

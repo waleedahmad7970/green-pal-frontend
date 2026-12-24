@@ -160,8 +160,14 @@ export default function MyInquiriesPage() {
                       <div className="mt-5 pt-4 border-t line-rule flex items-center justify-between gap-4 flex-wrap">
                         <div>
                           {q.customPrice ? (
-                            <p className="font-display font-bold text-lg">{`$${(q.customPrice / 100).toFixed(2)} CAD`}</p>
+                            <p className="font-display font-bold text-lg">
+                              {`$${(q.customPrice / 100).toFixed(2)} CAD`}
+                              <span className="font-body font-normal text-xs text-muted"> + GST</span>
+                            </p>
                           ) : null}
+                          {q.debitCheckoutUrl && (
+                            <p className="font-body text-xs text-muted">Debit card: no fee. Credit card: + 2% card processing fee.</p>
+                          )}
                           <p className="font-body text-xs text-muted">
                             The link is valid for 24 hours. If it has expired,{" "}
                             <Link href="/contact" className="underline">
@@ -170,12 +176,29 @@ export default function MyInquiriesPage() {
                             .
                           </p>
                         </div>
-                        <a
-                          href={q.checkoutUrl}
-                          className="shrink-0 px-6 py-3 rounded-full bg-[#02d683] text-ink font-display font-bold text-sm hover:bg-[#02bc73] transition-colors"
-                        >
-                          Pay Now
-                        </a>
+                        {q.debitCheckoutUrl ? (
+                          <div className="flex gap-2 flex-wrap">
+                            <a
+                              href={q.debitCheckoutUrl}
+                              className="shrink-0 px-5 py-3 rounded-full bg-[#02d683] text-ink font-display font-bold text-sm hover:bg-[#02bc73] transition-colors"
+                            >
+                              Pay by debit card
+                            </a>
+                            <a
+                              href={q.checkoutUrl}
+                              className="shrink-0 px-5 py-3 rounded-full border line-rule font-display font-bold text-sm hover:border-[#02d683] transition-colors"
+                            >
+                              Pay by credit card
+                            </a>
+                          </div>
+                        ) : (
+                          <a
+                            href={q.checkoutUrl}
+                            className="shrink-0 px-6 py-3 rounded-full bg-[#02d683] text-ink font-display font-bold text-sm hover:bg-[#02bc73] transition-colors"
+                          >
+                            Pay Now
+                          </a>
+                        )}
                       </div>
                     )}
 

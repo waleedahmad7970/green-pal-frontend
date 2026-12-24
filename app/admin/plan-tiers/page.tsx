@@ -8,6 +8,7 @@ import { usePlanTierStore } from "@/lib/admin/slices/usePlanTierStore";
 import toast from "react-hot-toast";
 import { uploadImage } from "@/lib/admin/services/upload";
 import { PlanTier } from "@/lib/admin/services/planTierService";
+import { cardChargesFor } from "@/lib/helpers/cardFee";
 
 const emptyTier = {
   name: "",
@@ -113,6 +114,7 @@ export default function AdminPlanTiersPage() {
   const [customerName, setCustomerName] = useState("");
   const [customPrice, setCustomPrice] = useState("");
   const [generatedUrl, setGeneratedUrl] = useState<string | null>(null);
+  const [generatedDebitUrl, setGeneratedDebitUrl] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
 
   useEffect(() => {
@@ -174,6 +176,7 @@ export default function AdminPlanTiersPage() {
     setCustomerEmail("");
     setCustomerName("");
     setGeneratedUrl(null);
+    setGeneratedDebitUrl(null);
   };
 
   const handleGeneratePaymentLink = async () => {
@@ -185,7 +188,8 @@ export default function AdminPlanTiersPage() {
         customerName: customerName.trim() || undefined,
         customPrice: customPrice ? parseFloat(customPrice) : undefined,
       });
-      setGeneratedUrl(result.url);
+      setGeneratedUrl(result.url); // credit card link
+      setGeneratedDebitUrl(result.debitUrl || null); // debit card link
     } catch (err) {
       // handled
     } finally {
@@ -711,34 +715,56 @@ export default function AdminPlanTiersPage() {
                 className={inputClass}
               />
             </FormField>
+            {Number(customPrice) > 0 && (() => {
+              const debit = cardChargesFor(Number(customPrice), "debit");
+              const credit = cardChargesFor(Number(customPrice), "credit");
+              return (
+                <p className="text-sand/50 text-xs font-body -mt-2 mb-3">
+                  Customer pays by debit card <span className="text-sand">${debit.total.toFixed(2)} CAD</span> (price + GST) or by
+                  credit card <span className="text-sand">${credit.total.toFixed(2)} CAD</span> (+ card processing fee (2%) $
+                  {credit.processingFee.toFixed(2)} and GST on it). The email has both links.
+                </p>
+              );
+            })()}
 
             <p className="text-sand/40 text-xs font-body">
               This creates a secure Stripe Checkout session. If customer email is specified, the payment link will be automatically emailed to them with full instructions.
             </p>
 
             {generatedUrl && (
-              <div className="p-3 bg-black/40 border border-signal/40 rounded-lg space-y-2">
-                <p className="text-xs text-signal font-medium">Link Generated Successfully:</p>
-                <p className="text-xs text-sand/80 font-mono break-all bg-black/30 p-2 rounded">
-                  {generatedUrl}
-                </p>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => copyToClipboard(generatedUrl)}
-                    className="px-3 py-1 bg-signal text-black rounded text-xs font-medium hover:bg-signal/80"
-                  >
-                    Copy Link
-                  </button>
-                  <a
-                    href={generatedUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-3 py-1 border border-sand/20 text-sand text-xs rounded hover:bg-sand/10"
-                  >
-                    Open Link ↗
-                  </a>
-                </div>
+              <div className="p-3 bg-black/40 border border-signal/40 rounded-lg space-y-3">
+                <p className="text-xs text-signal font-medium">Links Generated Successfully:</p>
+                {/* One link per card type: debit (no fee) and credit (+ 2% card processing fee) */}
+                {(
+                  [
+                    ["Debit card link (no fee)", generatedDebitUrl],
+                    ["Credit card link (+ 2% fee)", generatedUrl],
+                  ] as const
+                )
+                  .filter(([, url]) => !!url)
+                  .map(([label, url]) => (
+                    <div key={label} className="space-y-2">
+                      <p className="text-xs text-sand/60">{label}</p>
+                      <p className="text-xs text-sand/80 font-mono break-all bg-black/30 p-2 rounded">{url}</p>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => copyToClipboard(url as string)}
+                          className="px-3 py-1 bg-signal text-black rounded text-xs font-medium hover:bg-signal/80"
+                        >
+                          Copy Link
+                        </button>
+                        <a
+                          href={url as string}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-3 py-1 border border-sand/20 text-sand text-xs rounded hover:bg-sand/10"
+                        >
+                          Open Link ↗
+                        </a>
+                      </div>
+                    </div>
+                  ))}
               </div>
             )}
 
