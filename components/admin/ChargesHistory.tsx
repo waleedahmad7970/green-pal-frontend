@@ -34,7 +34,7 @@ export default function ChargesHistory({ refreshKey = 0 }: { refreshKey?: number
         <p className="text-sm text-sand/50">No changes yet. The settings are still the starting ones.</p>
       )}
       {Array.isArray(history) && history.length > 0 && (
-        <ol className="space-y-5 overflow-y-auto pr-1 flex-1 min-h-0">
+        <ol className="admin-scroll space-y-5 overflow-y-auto pr-2 flex-1 min-h-0">
           {history.map((h) => (
             <li key={h._id} className="border-l-2 border-signal/50 pl-3">
               <p className="text-sm text-sand">{h.changedBy?.name || h.changedBy?.email || "Unknown admin"}</p>
