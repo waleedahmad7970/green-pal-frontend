@@ -212,8 +212,18 @@ async function buildInvoicePdf(inv: any, settings?: Partial<InvoiceSettings> | n
 
   // How to pay (unpaid) or how it was paid
   if (d.status !== "paid" && d.status !== "cancelled" && d.payLink) {
-    room(86);
+    // QR code of the Pay now link on the right: the customer can scan the printed or emailed PDF
+    const QR = 92;
+    let qr = "";
+    try {
+      const QRCode = (await import("qrcode")).default;
+      qr = await QRCode.toDataURL(d.payLink, { width: 400, margin: 1, errorCorrectionLevel: "M", color: { dark: "#04231A", light: "#FFFFFF" } });
+    } catch {
+      qr = ""; // no QR: the link below still works
+    }
+    room(qr ? QR + 40 : 86);
     y += 14;
+    const top = y - 12;
     heading("PAY ONLINE");
     doc.setTextColor(...INK);
     doc.text(`Pay securely by card before ${d.due}:`, M, y);
@@ -224,6 +234,17 @@ async function buildInvoicePdf(inv: any, settings?: Partial<InvoiceSettings> | n
     doc.setTextColor(...MUTED);
     doc.setFontSize(9);
     doc.text("Debit card: no fee. Credit card: + 2% card processing fee, plus GST on the fee.", M, y);
+    if (qr) {
+      const x = W - M - QR;
+      // "FAST" = compressed: without it the QR alone makes the PDF ~640 KB, too big to attach to the email
+      doc.addImage(qr, "PNG", x, top, QR, QR, undefined, "FAST");
+      doc.link(x, top, QR, QR, { url: d.payLink });
+      doc.setTextColor(...INK);
+      doc.setFont("helvetica", "bold");
+      doc.text("Scan to pay", x + QR / 2, top + QR + 11, { align: "center" });
+      doc.setFont("helvetica", "normal");
+      y = Math.max(y, top + QR + 14);
+    }
     doc.setFontSize(10);
     y += 6;
   } else if (d.payment) {
