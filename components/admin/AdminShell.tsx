@@ -68,7 +68,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const current = navItems.find((item) => item.href === pathname)?.label;
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-ink text-sand">
+    <div className="admin-root min-h-screen flex flex-col lg:flex-row bg-ink text-sand">
       <header className="lg:hidden sticky top-0 z-30 h-14 flex items-center gap-3 px-4 border-b border-sand/10 bg-ink">
         <button
           type="button"

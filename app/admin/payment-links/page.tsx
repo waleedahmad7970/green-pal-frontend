@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import QRCode from "qrcode";
-import { FormField, PageHeader, PrimaryButton, inputClass } from "@/components/admin/ui";
+import { AdminModal, FormField, PageHeader, PrimaryButton, inputClass } from "@/components/admin/ui";
+import SharePayLink from "@/components/admin/SharePayLink";
 import {
   cancelPaymentLink,
   createPaymentLink,
@@ -45,46 +45,13 @@ async function copyText(text: string, okMessage: string) {
   }
 }
 
-function QrBlock({ link }: { link: CustomPaymentLink }) {
-  const [dataUrl, setDataUrl] = useState("");
-
-  useEffect(() => {
-    let cancelled = false;
-    QRCode.toDataURL(link.url, { width: 600, margin: 2, errorCorrectionLevel: "M" })
-      .then((u) => !cancelled && setDataUrl(u))
-      .catch(() => !cancelled && setDataUrl(""));
-    return () => {
-      cancelled = true;
-    };
-  }, [link.url]);
-
-  if (!dataUrl) return <p className="text-sand/40 text-xs">Preparing QR…</p>;
-
-  const fileName = `greenpal-payment-${link.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}.png`;
-
-  return (
-    <div className="flex flex-col items-center gap-3">
-      {/* White background so the code scans in dark mode too */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={dataUrl} alt="Payment QR code" className="w-44 h-44 rounded-lg bg-white p-1" />
-      <a
-        href={dataUrl}
-        download={fileName}
-        className="text-signal text-xs font-body hover:underline"
-      >
-        Download QR (PNG)
-      </a>
-    </div>
-  );
-}
-
 export default function AdminPaymentLinksPage() {
   const [links, setLinks] = useState<CustomPaymentLink[]>([]);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
   const [created, setCreated] = useState<CustomPaymentLink | null>(null);
-  const [openQrId, setOpenQrId] = useState<string | null>(null);
+  const [sharing, setSharing] = useState<CustomPaymentLink | null>(null); // link shown in the Share window
 
   const load = useCallback(async () => {
     try {
@@ -267,28 +234,18 @@ export default function AdminPaymentLinksPage() {
         <div className="bg-sand/[0.04] border border-sand/10 rounded-xl p-6">
           <h2 className="font-display text-lg font-bold text-sand mb-4">Share</h2>
           {created ? (
-            <div className="flex flex-col sm:flex-row gap-6 items-start">
-              <QrBlock link={created} />
-              <div className="min-w-0 flex-1">
-                <div className="text-sand font-body font-semibold">{created.title}</div>
-                <div className="text-signal font-body text-xl mb-3">{money(created)}</div>
-                <input
-                  readOnly
-                  value={created.url}
-                  onFocus={(e) => e.currentTarget.select()}
-                  className={`${inputClass} mb-3 text-xs`}
-                />
-                <button
-                  type="button"
-                  onClick={() => copyText(created.url, "Link copied")}
-                  className="bg-sand/10 text-sand font-body text-sm px-4 py-2 rounded-lg hover:bg-sand/15"
-                >
-                  Copy link
-                </button>
-                <p className="text-sand/40 text-xs font-body mt-3">
-                  {created.reusable ? "Reusable link." : "One-time link: it stops working after the first payment."}
-                </p>
-              </div>
+            <div>
+              <SharePayLink
+                url={created.url}
+                title={created.title}
+                amountText={money(created)}
+                customerName={created.customerName}
+                customerEmail={created.customerEmail}
+                fileName={`greenpal-payment-${created.title}`}
+              />
+              <p className="text-sand/40 text-xs font-body mt-3">
+                {created.reusable ? "Reusable link." : "One-time link: it stops working after the first payment."}
+              </p>
             </div>
           ) : (
             <p className="text-sand/40 font-body text-sm">
@@ -372,10 +329,10 @@ export default function AdminPaymentLinksPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => setOpenQrId(openQrId === l._id ? null : l._id)}
+                        onClick={() => setSharing(l)}
                         className="text-signal text-xs hover:underline"
                       >
-                        {openQrId === l._id ? "Hide QR" : "QR"}
+                        Share / QR
                       </button>
                       {l.status === "active" && (
                         <button
@@ -387,11 +344,6 @@ export default function AdminPaymentLinksPage() {
                         </button>
                       )}
                     </div>
-                    {openQrId === l._id && (
-                      <div className="mt-3">
-                        <QrBlock link={l} />
-                      </div>
-                    )}
                   </td>
                 </tr>
               ))}
@@ -399,6 +351,19 @@ export default function AdminPaymentLinksPage() {
           </table>
         </div>
       )}
+
+      <AdminModal open={!!sharing} onClose={() => setSharing(null)} title="Share the payment link" wide>
+        {sharing && (
+          <SharePayLink
+            url={sharing.url}
+            title={sharing.title}
+            amountText={money(sharing)}
+            customerName={sharing.customerName}
+            customerEmail={sharing.customerEmail}
+            fileName={`greenpal-payment-${sharing.title}`}
+          />
+        )}
+      </AdminModal>
     </div>
   );
 }

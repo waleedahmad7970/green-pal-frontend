@@ -8,6 +8,7 @@ import { useInvoiceStore } from "@/lib/admin/slices/useInvoiceStore";
 import { AdminModal, PageHeader, StatusBadge } from "@/components/admin/ui";
 import InvoiceForm from "@/components/admin/InvoiceForm";
 import InvoiceSettingsForm from "@/components/admin/InvoiceSettingsForm";
+import SharePayLink from "@/components/admin/SharePayLink";
 import { formatDate, formatMoney, invoiceDetails, type InvoiceSettings } from "@/lib/admin/utils/invoiceDetails";
 import { downloadInvoicePdf, invoicePdfBase64 } from "@/lib/admin/utils/invoicePdf";
 import {
@@ -36,6 +37,16 @@ const iconBtn =
 const textBtn = "text-xs hover:underline whitespace-nowrap";
 
 const OPEN = ["sent", "overdue", "pending"];
+
+// "$1,785.00 by debit · $1,820.70 by credit": credit adds the 2% card fee (on items + delivery,
+// half a cent up) and 5% GST on that fee, the same rules as the server
+const payAmountText = (inv: any) => {
+  const debit = Math.round((Number(inv.amount) || 0) * 100);
+  const base = Math.round(((Number(inv.subtotal) || 0) + (Number(inv.delivery) || 0)) * 100);
+  const fee = Math.floor((base * 2 + 50) / 100);
+  const credit = debit + fee + (fee > 0 ? Math.floor((fee * 5 + 50) / 100) : 0);
+  return `${formatMoney(debit / 100)} by debit · ${formatMoney(credit / 100)} by credit`;
+};
 // Invoice dates are Greenpal's calendar day (Alberta), the same as on the server
 const albertaDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Edmonton" }).format(d);
 const today = () => albertaDay(new Date());
@@ -151,6 +162,7 @@ export default function AdminInvoicesPage() {
   const [settings, setSettings] = useState<InvoiceSettings | null>(null);
   const [products, setProducts] = useState<any[]>([]);
   const [busy, setBusy] = useState("");
+  const [sharing, setSharing] = useState<any | null>(null); // the invoice whose pay link is being shared
 
   // The real settings are needed for the PDF and the settings form: never fall back to the defaults
   // silently (an emailed PDF would miss the GST number, and saving the form would wipe saved values)
@@ -181,7 +193,9 @@ export default function AdminInvoicesPage() {
     try {
       let pdf = await invoicePdfBase64(asSent(inv), settings);
       if (pdf.length > PDF_LIMIT) pdf = "";
-      await sendInvoice(inv._id, pdf);
+      const sentInv = await sendInvoice(inv._id, pdf);
+      // ready to share by WhatsApp, QR or email straight away
+      if (sentInv?.payLink) setSharing(sentInv);
     } catch (e: unknown) {
       // API errors come as text and were shown as a toast already; a PDF problem was not
       if (typeof e !== "string") toast.error("The invoice could not be sent. It is saved as a draft: try Send again.");
@@ -223,15 +237,6 @@ export default function AdminInvoicesPage() {
       fetchInvoices();
     } catch {
       // the error was shown as a toast
-    }
-  };
-
-  const copyLink = async (link: string) => {
-    try {
-      await navigator.clipboard.writeText(link);
-      toast.success("Pay now link copied");
-    } catch {
-      window.prompt("Copy the Pay now link:", link);
     }
   };
 
@@ -330,8 +335,8 @@ export default function AdminInvoicesPage() {
                             </button>
                           )}
                           {OPEN.includes(i.status) && i.payLink && (
-                            <button type="button" onClick={() => copyLink(i.payLink)} className={`${textBtn} text-signal`}>
-                              Copy pay link
+                            <button type="button" onClick={() => setSharing(i)} className={`${textBtn} text-signal`}>
+                              Share link / QR
                             </button>
                           )}
                           {OPEN.includes(i.status) && (
@@ -368,6 +373,19 @@ export default function AdminInvoicesPage() {
             saving={busy === "form"}
             onSubmit={saveDraft}
             onCancel={() => setEditing(null)}
+          />
+        )}
+      </AdminModal>
+
+      <AdminModal open={!!sharing} onClose={() => setSharing(null)} title="Share the pay link" wide>
+        {sharing && (
+          <SharePayLink
+            url={sharing.payLink}
+            title={`Invoice ${invoiceDetails(sharing).invoiceNumber}`}
+            amountText={payAmountText(sharing)}
+            customerName={sharing.customerName}
+            customerEmail={sharing.customerEmail}
+            fileName={`greenpal-invoice-${invoiceDetails(sharing).invoiceNumber}`}
           />
         )}
       </AdminModal>

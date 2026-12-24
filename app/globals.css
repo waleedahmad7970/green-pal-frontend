@@ -457,3 +457,17 @@ html[data-theme="dark"] .chat-glass-inner {
     backdrop-filter: none;
   }
 }
+
+/* Admin dropdowns: the open list is drawn by the browser on white, so options must not inherit the
+   light Admin text colour (they were unreadable). Dark list, light text, for every <select> in Admin. */
+.admin-root select {
+  color-scheme: dark;
+}
+.admin-root select option,
+.admin-root select optgroup {
+  background-color: #04231a; /* ink */
+  color: #f6f3ec; /* sand */
+}
+.admin-root select option:disabled {
+  color: rgba(246, 243, 236, 0.4);
+}
