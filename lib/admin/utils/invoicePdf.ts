@@ -79,15 +79,16 @@ async function buildInvoicePdf(inv: any, settings?: Partial<InvoiceSettings> | n
     fy += 12;
   }
   const stamp = d.status === "paid" ? "PAID" : d.status === "cancelled" ? "CANCELLED" : d.status === "overdue" ? "OVERDUE" : d.status === "draft" ? "DRAFT" : "DUE";
-  const stampColor: [number, number, number] = stamp === "PAID" ? GREEN : stamp === "OVERDUE" || stamp === "CANCELLED" ? [220, 60, 60] : INK;
-  doc.setDrawColor(...stampColor);
-  doc.setTextColor(...stampColor);
-  doc.setLineWidth(1.5);
+  // Solid badge with white text: dark green paid, red overdue/cancelled, near-black due/draft
+  const stampColor: [number, number, number] =
+    stamp === "PAID" ? [3, 150, 92] : stamp === "OVERDUE" || stamp === "CANCELLED" ? [210, 50, 50] : INK;
+  doc.setFillColor(...stampColor);
+  doc.setTextColor(255, 255, 255);
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(13);
-  const sw = doc.getTextWidth(stamp) + 24;
-  doc.roundedRect(W - M - sw, y - 14, sw, 26, 4, 4, "S");
-  doc.text(stamp, W - M - sw / 2, y + 4, { align: "center" });
+  doc.setFontSize(9.5);
+  const sw = doc.getTextWidth(stamp) + 22;
+  doc.roundedRect(W - M - sw, y - 12, sw, 20, 4, 4, "F");
+  doc.text(stamp, W - M - sw / 2, y + 1.5, { align: "center" });
   y = Math.max(fy, y + 24) + 18;
 
   // Bill to (left) and invoice facts (right)
