@@ -8,7 +8,9 @@ import { usePlanTierStore } from "@/lib/admin/slices/usePlanTierStore";
 import toast from "react-hot-toast";
 import { uploadImage } from "@/lib/admin/services/upload";
 import { PlanTier } from "@/lib/admin/services/planTierService";
-import { cardChargesFor } from "@/lib/helpers/cardFee";
+import { ALL_CHARGES, type Charges } from "@/lib/helpers/cardFee";
+import ChargesPreview from "@/components/admin/ChargesPreview";
+import { getPaymentCharges } from "@/lib/admin/services/paymentSettings";
 
 const emptyTier = {
   name: "",
@@ -116,10 +118,18 @@ export default function AdminPlanTiersPage() {
   const [generatedUrl, setGeneratedUrl] = useState<string | null>(null);
   const [generatedDebitUrl, setGeneratedDebitUrl] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
+  // Admin > Settings > Tax & fee settings for tier links, for the price preview
+  const [tierCharges, setTierCharges] = useState<Charges>(ALL_CHARGES);
 
   useEffect(() => {
     fetchTiers();
   }, [fetchTiers]);
+
+  useEffect(() => {
+    getPaymentCharges()
+      .then((c) => setTierCharges(c.tier))
+      .catch(() => setTierCharges(ALL_CHARGES));
+  }, []);
 
   const filteredTiers = Array.isArray(tiers)
     ? tiers.filter(
@@ -188,8 +198,9 @@ export default function AdminPlanTiersPage() {
         customerName: customerName.trim() || undefined,
         customPrice: customPrice ? parseFloat(customPrice) : undefined,
       });
-      setGeneratedUrl(result.url); // credit card link
-      setGeneratedDebitUrl(result.debitUrl || null); // debit card link
+      setGeneratedUrl(result.url); // credit card link (card fee off: the one link for every card)
+      // debit card link; the same link when the card fee is off, so only one is shown
+      setGeneratedDebitUrl(result.debitUrl && result.debitUrl !== result.url ? result.debitUrl : null);
     } catch (err) {
       // handled
     } finally {
@@ -715,17 +726,9 @@ export default function AdminPlanTiersPage() {
                 className={inputClass}
               />
             </FormField>
-            {Number(customPrice) > 0 && (() => {
-              const debit = cardChargesFor(Number(customPrice), "debit");
-              const credit = cardChargesFor(Number(customPrice), "credit");
-              return (
-                <p className="text-sand/50 text-xs font-body -mt-2 mb-3">
-                  Customer pays by debit card <span className="text-sand">${debit.total.toFixed(2)} CAD</span> (price + GST) or by
-                  credit card <span className="text-sand">${credit.total.toFixed(2)} CAD</span> (+ card processing fee (2%) $
-                  {credit.processingFee.toFixed(2)} and GST on it). The email has both links.
-                </p>
-              );
-            })()}
+            {Number(customPrice) > 0 && (
+              <ChargesPreview amount={Number(customPrice)} charges={tierCharges} choiceNote="The email has both links." />
+            )}
 
             <p className="text-sand/40 text-xs font-body">
               This creates a secure Stripe Checkout session. If customer email is specified, the payment link will be automatically emailed to them with full instructions.
@@ -738,7 +741,7 @@ export default function AdminPlanTiersPage() {
                 {(
                   [
                     ["Debit card link (no fee)", generatedDebitUrl],
-                    ["Credit card link (+ 2% fee)", generatedUrl],
+                    [generatedDebitUrl ? "Credit card link (+ 2% fee)" : "Payment link (any card)", generatedUrl],
                   ] as const
                 )
                   .filter(([, url]) => !!url)

@@ -12,6 +12,8 @@ export interface CustomPaymentLink {
   total?: number; // what the customer pays by credit card
   debitGst?: number;
   debitTotal?: number; // what the customer pays by debit card (no fee; 0 on links made before the card choice)
+  applyGst?: boolean; // 5% GST on this link
+  applyCardFee?: boolean; // false: no debit/credit choice, every card, no fee
   currency: string;
   customerName?: string;
   customerEmail?: string;
@@ -32,6 +34,8 @@ export interface NewPaymentLink {
   customerName?: string;
   customerEmail?: string;
   reusable: boolean;
+  applyGst?: boolean; // left out: Admin > Settings > Tax & fee settings decides
+  applyCardFee?: boolean;
 }
 
 const unwrap = (response: any) => {

@@ -28,3 +28,13 @@ export async function getCurrentUser(): Promise<any> {
   const response = await apiClient.get("/auth/me");
   return normalize<any>(response as any);
 }
+// Forgot password: emails a one-time link (60 minutes). The answer is the same whether or not
+// the email has an account.
+export async function forgotPassword(email: string): Promise<void> {
+  await apiClient.post("/users/forgot-password", { email });
+}
+
+// Sets the new password with the code from the emailed link (works once)
+export async function resetPassword(code: string, password: string): Promise<void> {
+  await apiClient.post("/users/reset-password", { code, password });
+}

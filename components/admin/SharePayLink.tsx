@@ -20,12 +20,14 @@ export interface SharePayLinkProps {
   customerEmail?: string;
   /** File name for the QR download, without .png */
   fileName: string;
+  /** false: the card fee is off for this link / invoice (no debit/credit choice) */
+  cardFee?: boolean;
 }
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "pay";
 
 /** The QR as a branded card (PNG data URL) */
-async function brandedQr(url: string, title: string, amountText?: string): Promise<string> {
+async function brandedQr(url: string, title: string, amountText?: string, cardFee = true): Promise<string> {
   const qr = await QRCode.toDataURL(url, { width: 640, margin: 1, errorCorrectionLevel: "M", color: { dark: INK, light: "#FFFFFF" } });
   const img = new Image();
   img.src = qr;
@@ -69,22 +71,22 @@ async function brandedQr(url: string, title: string, amountText?: string): Promi
   g.fillText("Scan to pay", W / 2, 990);
   g.fillStyle = "#6b7d76";
   g.font = "22px Helvetica, Arial, sans-serif";
-  g.fillText("Debit card: no fee · Credit card: + 2% card fee", W / 2, 1030);
+  g.fillText(cardFee ? "Debit card: no fee · Credit card: + 2% card fee" : "Debit and credit cards accepted", W / 2, 1030);
   return c.toDataURL("image/png");
 }
 
-export default function SharePayLink({ url, title, amountText, customerName, customerEmail, fileName }: SharePayLinkProps) {
+export default function SharePayLink({ url, title, amountText, customerName, customerEmail, fileName, cardFee = true }: SharePayLinkProps) {
   const [qr, setQr] = useState("");
 
   useEffect(() => {
     let cancelled = false;
-    brandedQr(url, title, amountText)
+    brandedQr(url, title, amountText, cardFee)
       .then((d) => !cancelled && setQr(d))
       .catch(() => !cancelled && setQr(""));
     return () => {
       cancelled = true;
     };
-  }, [url, title, amountText]);
+  }, [url, title, amountText, cardFee]);
 
   const message = `Hi${customerName ? ` ${customerName}` : ""}, here is your secure Greenpal payment link for ${title}${
     amountText ? ` (${amountText})` : ""
@@ -158,7 +160,9 @@ export default function SharePayLink({ url, title, amountText, customerName, cus
           </a>
         </div>
         <p className="text-sand/40 text-[11px] mt-3 leading-relaxed">
-          The customer picks debit card (no fee) or credit card (+ 2% card processing fee) on the page.
+          {cardFee
+            ? "The customer picks debit card (no fee) or credit card (+ 2% card processing fee) on the page."
+            : "No card fee: the customer pays with any debit or credit card."}
         </p>
       </div>
     </div>

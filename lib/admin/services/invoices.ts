@@ -38,6 +38,8 @@ export interface InvoiceDraftInput {
   delivery?: number | ""; // empty = $50 per station ($10 Swag-only)
   dueAt?: string; // YYYY-MM-DD
   notes?: string;
+  applyGst?: boolean; // 5% GST on this invoice (new invoices start from Admin > Settings > Tax & fee settings)
+  applyCardFee?: boolean; // 2% fee when paid by credit card online; off = every card, no fee
 }
 
 const unwrap = (response: any) => {

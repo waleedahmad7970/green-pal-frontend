@@ -11,7 +11,9 @@ export interface Inquiry {
   customPrice?: number;
   stripeSessionId?: string;
   checkoutUrl?: string; // pay by credit card (+ 2% card processing fee)
-  debitCheckoutUrl?: string; // pay by debit card (no fee); missing on older links
+  debitCheckoutUrl?: string; // pay by debit card (no fee); missing on older links; same as checkoutUrl when the card fee is off
+  applyGst?: boolean; // false: the link was sent without GST (Admin > Tax & fee settings)
+  applyCardFee?: boolean; // false: one link for every card, no fee
   createdAt: string;
 }
 

@@ -7,7 +7,8 @@ import apiClient from "@/lib/apiClient";
 import { Plan } from "@/lib/admin/types";
 import { listPlans } from "@/lib/site/services/plans";
 import { useRouter } from "next/navigation";
-import { cardChargesFor } from "@/lib/helpers/cardFee";
+import { ALL_CHARGES, cardChargesFor, type Charges } from "@/lib/helpers/cardFee";
+import { fetchPaymentCharges } from "@/lib/site/services/paymentSettings";
 
 export default function InvestmentPlansPage() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -21,6 +22,11 @@ export default function InvestmentPlansPage() {
 
   // Track which plan is currently generating a checkout session
   const [loadingPlanId, setLoadingPlanId] = useState<string | null>(null);
+  // Admin > Tax & fee settings for plans: card fee off = one Buy button for every card
+  const [charges, setCharges] = useState<Charges>(ALL_CHARGES);
+  useEffect(() => {
+    fetchPaymentCharges().then((c) => setCharges(c.plan));
+  }, []);
 
   // Fetch real plans using your plan service on mount
   useEffect(() => {
@@ -304,8 +310,8 @@ export default function InvestmentPlansPage() {
                         <span>Generating Checkout...</span>
                       </div>
                     ) : (
-                      <div className="grid grid-cols-2 gap-2">
-                        {(["debit", "credit"] as const).map((cardType) => (
+                      <div className={`grid gap-2 ${charges.cardFee ? "grid-cols-2" : "grid-cols-1"}`}>
+                        {(charges.cardFee ? (["debit", "credit"] as const) : (["debit"] as const)).map((cardType) => (
                           <button
                             key={cardType}
                             onClick={() => handleBuy({ planId, cardType })}
@@ -314,9 +320,12 @@ export default function InvestmentPlansPage() {
                               cardType === "debit" ? "bg-[#02d683] text-ink hover:bg-[#02bc73]" : "bg-ink text-sand hover:opacity-90 dark:bg-sand dark:text-ink"
                             }`}
                           >
-                            <span className="block">{cardType === "debit" ? "Buy · Debit card" : "Buy · Credit card"}</span>
+                            <span className="block">
+                              {!charges.cardFee ? "Buy now" : cardType === "debit" ? "Buy · Debit card" : "Buy · Credit card"}
+                            </span>
                             <span className="block font-body font-normal text-[10px] opacity-80">
-                              ${cardChargesFor(planPrice, cardType).total.toFixed(2)} incl. GST
+                              ${cardChargesFor(planPrice, cardType, charges).total.toFixed(2)}
+                              {charges.gst ? " incl. GST" : ""}
                             </span>
                           </button>
                         ))}
@@ -326,7 +335,9 @@ export default function InvestmentPlansPage() {
                     <p className="text-[10px] text-center text-muted font-body mt-3">
                       Digital business plan only. Machines sold separately.
                       <br />
-                      5% GST is added at checkout, plus a 2% card processing fee on credit cards.
+                      {charges.gst && charges.cardFee && "5% GST is added at checkout, plus a 2% card processing fee on credit cards."}
+                      {charges.gst && !charges.cardFee && "5% GST is added at checkout."}
+                      {!charges.gst && charges.cardFee && "A 2% card processing fee is added on credit cards."}
                     </p>
                   </div>
                 </div>

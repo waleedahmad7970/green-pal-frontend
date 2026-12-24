@@ -17,6 +17,9 @@ const steps = ["Received", "Meeting", "Payment link", "Paid"];
 // How far along each status is (index into steps)
 const stepIndex: Record<string, number> = { pending: 0, meeting_scheduled: 1, link_sent: 2, completed: 3 };
 
+// Two links (debit: no fee, credit: + 2%) unless the card fee was off when the link was sent
+const hasCardChoice = (q: Inquiry) => !!q.debitCheckoutUrl && q.debitCheckoutUrl !== q.checkoutUrl;
+
 function Tracker({ status }: { status: Inquiry["status"] }) {
   if (status === "cancelled") return null;
   const current = stepIndex[status] ?? 0;
@@ -162,10 +165,10 @@ export default function MyInquiriesPage() {
                           {q.customPrice ? (
                             <p className="font-display font-bold text-lg">
                               {`$${(q.customPrice / 100).toFixed(2)} CAD`}
-                              <span className="font-body font-normal text-xs text-muted"> + GST</span>
+                              {q.applyGst !== false && <span className="font-body font-normal text-xs text-muted"> + GST</span>}
                             </p>
                           ) : null}
-                          {q.debitCheckoutUrl && (
+                          {hasCardChoice(q) && (
                             <p className="font-body text-xs text-muted">Debit card: no fee. Credit card: + 2% card processing fee.</p>
                           )}
                           <p className="font-body text-xs text-muted">
@@ -176,7 +179,7 @@ export default function MyInquiriesPage() {
                             .
                           </p>
                         </div>
-                        {q.debitCheckoutUrl ? (
+                        {hasCardChoice(q) ? (
                           <div className="flex gap-2 flex-wrap">
                             <a
                               href={q.debitCheckoutUrl}

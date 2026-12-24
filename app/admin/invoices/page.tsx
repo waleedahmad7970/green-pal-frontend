@@ -22,6 +22,8 @@ import {
   type InvoiceDraftInput,
 } from "@/lib/admin/services/invoices";
 import { fetchProducts } from "@/lib/admin/services/productService";
+import { getPaymentCharges } from "@/lib/admin/services/paymentSettings";
+import { ALL_CHARGES, type Charges } from "@/lib/helpers/cardFee";
 
 const invoiceSort: SortAccessors<any> = {
   id: (i) => i.number || (i._id || i.id || "").slice(-6),
@@ -39,12 +41,14 @@ const textBtn = "text-xs hover:underline whitespace-nowrap";
 const OPEN = ["sent", "overdue", "pending"];
 
 // "$1,785.00 by debit · $1,820.70 by credit": credit adds the 2% card fee (on items + delivery,
-// half a cent up) and 5% GST on that fee, the same rules as the server
+// half a cent up) and 5% GST on that fee, the same rules as the server.
+// Card fee off for this invoice: one amount for every card.
 const payAmountText = (inv: any) => {
   const debit = Math.round((Number(inv.amount) || 0) * 100);
+  if (inv.applyCardFee === false) return formatMoney(debit / 100);
   const base = Math.round(((Number(inv.subtotal) || 0) + (Number(inv.delivery) || 0)) * 100);
   const fee = Math.floor((base * 2 + 50) / 100);
-  const credit = debit + fee + (fee > 0 ? Math.floor((fee * 5 + 50) / 100) : 0);
+  const credit = debit + fee + (fee > 0 && inv.applyGst !== false ? Math.floor((fee * 5 + 50) / 100) : 0);
   return `${formatMoney(debit / 100)} by debit · ${formatMoney(credit / 100)} by credit`;
 };
 // Invoice dates are Greenpal's calendar day (Alberta), the same as on the server
@@ -161,6 +165,8 @@ export default function AdminInvoicesPage() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settings, setSettings] = useState<InvoiceSettings | null>(null);
   const [products, setProducts] = useState<any[]>([]);
+  // Admin > Settings > Tax & fee settings for invoices: where a new invoice's checkboxes start
+  const [invoiceCharges, setInvoiceCharges] = useState<Charges>(ALL_CHARGES);
   const [busy, setBusy] = useState("");
   const [sharing, setSharing] = useState<any | null>(null); // the invoice whose pay link is being shared
 
@@ -175,6 +181,9 @@ export default function AdminInvoicesPage() {
   useEffect(() => {
     fetchInvoices();
     loadSettings();
+    getPaymentCharges()
+      .then((c) => setInvoiceCharges(c.invoice))
+      .catch(() => setInvoiceCharges(ALL_CHARGES));
     fetchProducts()
       .then((list: any[]) => setProducts(Array.isArray(list) ? list.filter((p) => !p.isDeleted) : []))
       .catch(() => setProducts([]));
@@ -370,6 +379,7 @@ export default function AdminInvoicesPage() {
             products={products}
             initial={editing._id ? editing : undefined}
             defaultDueDate={daysFromToday(settings?.defaultDueDays ?? 14)}
+            defaultCharges={invoiceCharges}
             saving={busy === "form"}
             onSubmit={saveDraft}
             onCancel={() => setEditing(null)}
@@ -383,6 +393,7 @@ export default function AdminInvoicesPage() {
             url={sharing.payLink}
             title={`Invoice ${invoiceDetails(sharing).invoiceNumber}`}
             amountText={payAmountText(sharing)}
+            cardFee={sharing.applyCardFee !== false}
             customerName={sharing.customerName}
             customerEmail={sharing.customerEmail}
             fileName={`greenpal-invoice-${invoiceDetails(sharing).invoiceNumber}`}

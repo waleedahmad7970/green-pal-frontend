@@ -3,6 +3,7 @@
 // "How will you pay?" on the customer's pay pages (invoices, payment links).
 // Debit card: no fee. Credit card: + 2% card processing fee and GST on it.
 // Stripe then only accepts the chosen type of card, so the choice decides the fee.
+// cardFee false (switched off in Admin): no choice, one Pay button, every card accepted.
 import { useState } from "react";
 
 export type CardType = "credit" | "debit";
@@ -16,15 +17,35 @@ export default function CardChoice({
   currency = "CAD",
   paying,
   onPay,
+  cardFee = true,
 }: {
   byCard: { credit: Totals; debit: Totals };
   currency?: string;
   paying: boolean;
   onPay: (cardType: CardType) => void;
+  cardFee?: boolean;
 }) {
   const [cardType, setCardType] = useState<CardType>("debit");
   const feeGst = Math.round((byCard.credit.gst - byCard.debit.gst) * 100) / 100;
   const chosen = byCard[cardType];
+
+  if (!cardFee) {
+    return (
+      <div className="mt-6">
+        <button
+          type="button"
+          onClick={() => onPay("debit")}
+          disabled={paying}
+          className="w-full py-4 rounded-full bg-[#02d683] text-ink font-display font-bold hover:scale-[1.02] transition-transform disabled:opacity-60 shadow-md"
+        >
+          {paying ? "Opening secure payment…" : `Pay ${money(byCard.debit.total, currency)}`}
+        </button>
+        <p className="font-body text-xs text-muted text-center mt-3">
+          Secure card payment by Stripe. Debit and credit cards accepted, no card fee.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="mt-6">
@@ -33,7 +54,11 @@ export default function CardChoice({
         {(
           [
             ["debit", "Debit card", "No card fee"],
-            ["credit", "Credit card", `Includes 2% card processing fee ${money(byCard.credit.processingFee, currency)} + GST ${money(feeGst, currency)}`],
+            [
+              "credit",
+              "Credit card",
+              `Includes 2% card processing fee ${money(byCard.credit.processingFee, currency)}${feeGst > 0 ? ` + GST ${money(feeGst, currency)}` : ""}`,
+            ],
           ] as const
         ).map(([type, title, note]) => (
           <button

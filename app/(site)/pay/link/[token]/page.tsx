@@ -19,6 +19,7 @@ interface PublicLink {
   customerName?: string;
   status: "active" | "paid" | "cancelled";
   byCard: { credit: CardTotals; debit: CardTotals };
+  cardFee?: boolean; // false: card fee switched off for this link, no debit/credit choice
 }
 
 export default function PayLinkPage() {
@@ -95,14 +96,16 @@ export default function PayLinkPage() {
               <span className="text-muted">Amount</span>
               <span>{money(link.amount)}</span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-muted">GST (5%)</span>
-              <span>{money(link.byCard.debit.gst)}</span>
-            </div>
+            {link.byCard.debit.gst > 0 && (
+              <div className="flex justify-between">
+                <span className="text-muted">GST (5%)</span>
+                <span>{money(link.byCard.debit.gst)}</span>
+              </div>
+            )}
           </div>
 
           {link.status === "active" ? (
-            <CardChoice byCard={link.byCard} currency={currency} paying={paying} onPay={pay} />
+            <CardChoice byCard={link.byCard} currency={currency} paying={paying} onPay={pay} cardFee={link.cardFee !== false} />
           ) : (
             <div className="mt-6 rounded-2xl border line-rule bg-surface px-5 py-4 font-body text-sm">
               {link.status === "paid"

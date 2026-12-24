@@ -8,6 +8,7 @@ import { FormField, inputClass } from "@/components/admin/ui";
 import { CANADIAN_PHONE_PLACEHOLDER, formatCanadianPhone } from "@/lib/helpers/helper";
 import { formatMoney } from "@/lib/admin/utils/invoiceDetails";
 import type { InvoiceDraftInput } from "@/lib/admin/services/invoices";
+import { ALL_CHARGES, type Charges } from "@/lib/helpers/cardFee";
 
 interface ProductOption {
   _id: string;
@@ -35,6 +36,7 @@ export default function InvoiceForm({
   products,
   initial,
   defaultDueDate,
+  defaultCharges = ALL_CHARGES,
   saving,
   onSubmit,
   onCancel,
@@ -42,6 +44,7 @@ export default function InvoiceForm({
   products: ProductOption[];
   initial?: any; // a draft invoice to edit
   defaultDueDate: string; // YYYY-MM-DD
+  defaultCharges?: Charges; // a new invoice's GST / card fee, from Admin > Settings > Tax & fee settings
   saving: boolean;
   onSubmit: (data: InvoiceDraftInput, sendNow: boolean) => void;
   onCancel: () => void;
@@ -67,6 +70,9 @@ export default function InvoiceForm({
   const [delivery, setDelivery] = useState(initial?.delivery !== undefined ? String(initial.delivery) : "");
   const [dueAt, setDueAt] = useState((initial?.dueAt || defaultDueDate || "").slice(0, 10));
   const [notes, setNotes] = useState(initial?.notes || "");
+  // This invoice's GST and card fee: a saved draft keeps its own, a new invoice starts from the settings
+  const [applyGst, setApplyGst] = useState<boolean>(initial?.applyGst ?? defaultCharges.gst);
+  const [applyCardFee, setApplyCardFee] = useState<boolean>(initial?.applyCardFee ?? defaultCharges.cardFee);
   const [error, setError] = useState("");
 
   const setLine = (idx: number, patch: Partial<Line>) => setLines((ls) => ls.map((l, i) => (i === idx ? { ...l, ...patch } : l)));
@@ -83,7 +89,7 @@ export default function InvoiceForm({
       const unit = l.unitPrice !== "" ? Number(l.unitPrice) : Number(p?.price || 0);
       const lineC = cents(unit || 0) * q;
       subtotalC += lineC;
-      taxC += gstCents(lineC);
+      if (applyGst) taxC += gstCents(lineC);
       if (p) {
         anyProduct = true;
         stationLines.push({ p, q });
@@ -99,10 +105,10 @@ export default function InvoiceForm({
       }
     }
     const deliveryC = cents(deliveryAmount);
-    if (deliveryC > 0) taxC += gstCents(deliveryC);
-    // Paid by card online: + 2% card processing fee (half a cent up) and GST on it (same rules as the server)
-    const feeC = Math.floor(((subtotalC + deliveryC) * 2 + 50) / 100);
-    const byCardC = subtotalC + deliveryC + taxC + feeC + (feeC > 0 ? gstCents(feeC) : 0);
+    if (applyGst && deliveryC > 0) taxC += gstCents(deliveryC);
+    // Paid by credit card online: + 2% card processing fee (half a cent up) and GST on it (same rules as the server)
+    const feeC = applyCardFee ? Math.floor(((subtotalC + deliveryC) * 2 + 50) / 100) : 0;
+    const byCardC = subtotalC + deliveryC + taxC + feeC + (applyGst && feeC > 0 ? gstCents(feeC) : 0);
     return {
       subtotal: subtotalC / 100,
       delivery: deliveryC / 100,
@@ -111,7 +117,7 @@ export default function InvoiceForm({
       cardFee: feeC / 100,
       byCard: byCardC / 100,
     };
-  }, [lines, byId, autoDelivery, delivery]);
+  }, [lines, byId, autoDelivery, delivery, applyGst, applyCardFee]);
 
   const submit = (sendNow: boolean) => {
     setError("");
@@ -139,6 +145,8 @@ export default function InvoiceForm({
         delivery: autoDelivery ? "" : Number(delivery),
         dueAt,
         notes: notes.trim(),
+        applyGst,
+        applyCardFee,
       },
       sendNow,
     );
@@ -268,13 +276,28 @@ export default function InvoiceForm({
         <div className="text-sm space-y-1 sm:text-right">
           <p className="text-sand/60">Subtotal {formatMoney(preview.subtotal)}</p>
           <p className="text-sand/60">Delivery {formatMoney(preview.delivery)}</p>
-          <p className="text-sand/60">GST (5%) {formatMoney(preview.gst)}</p>
+          {applyGst && <p className="text-sand/60">GST (5%) {formatMoney(preview.gst)}</p>}
           <p className="text-sand font-semibold text-base">Total {formatMoney(preview.total)}</p>
-          <p className="text-sand/50 text-xs">
-            Paid by debit card: {formatMoney(preview.total)} · by credit card: {formatMoney(preview.byCard)} (+{" "}
-            {formatMoney(preview.cardFee)} card fee 2% and GST on it)
-          </p>
+          {applyCardFee ? (
+            <p className="text-sand/50 text-xs">
+              Paid by debit card: {formatMoney(preview.total)} · by credit card: {formatMoney(preview.byCard)} (+{" "}
+              {formatMoney(preview.cardFee)} card fee 2%{applyGst ? " and GST on it" : ""})
+            </p>
+          ) : (
+            <p className="text-sand/50 text-xs">No card fee: every card pays {formatMoney(preview.total)}</p>
+          )}
         </div>
+      </div>
+
+      <div className="flex flex-wrap gap-x-6 gap-y-2 mb-4 text-sm text-sand/70">
+        <label className="flex items-center gap-2">
+          <input type="checkbox" checked={applyGst} onChange={(e) => setApplyGst(e.target.checked)} />
+          Add GST 5%
+        </label>
+        <label className="flex items-center gap-2">
+          <input type="checkbox" checked={applyCardFee} onChange={(e) => setApplyCardFee(e.target.checked)} />
+          Add card fee 2% (credit cards paying online)
+        </label>
       </div>
 
       <FormField label="Note to the customer (optional, shown on the invoice)">

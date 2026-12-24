@@ -8,6 +8,8 @@ import { cartCount, hasInstallation, installationCost, lineKey, needsColor, useC
 import { createEmbeddedCheckout, type CardType, type CheckoutAmounts } from "@/lib/site/services/cart";
 import { getStripe } from "@/lib/stripe/client";
 import { SHIPPING } from "@/lib/site/shipping";
+import { fetchPaymentCharges } from "@/lib/site/services/paymentSettings";
+import type { Charges } from "@/lib/helpers/cardFee";
 
 const money = (n: number) => `$${n.toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -28,8 +30,23 @@ export default function CheckoutPage() {
   // Both totals, kept after the first session so the choice can show them
   const [byCard, setByCard] = useState<CheckoutAmounts["byCard"]>(null);
   const mountRef = useRef<HTMLDivElement>(null);
+  // Admin > Tax & fee settings for shop orders (null while loading). Card fee off: no choice,
+  // the form loads straight away and takes every card; GST off: no GST line.
+  const [charges, setCharges] = useState<Charges | null>(null);
 
   useEffect(() => setMounted(true), []);
+
+  useEffect(() => {
+    let gone = false;
+    fetchPaymentCharges().then((c) => {
+      if (gone) return;
+      setCharges(c.shop);
+      if (!c.shop.cardFee) setCardType("debit"); // the server makes it "any card, no fee"
+    });
+    return () => {
+      gone = true;
+    };
+  }, []);
 
   // A cart line still waiting for its colour is fixed on the cart page first
   const missingColor = items.some(needsColor);
@@ -115,38 +132,44 @@ export default function CheckoutPage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           <section className="lg:col-span-7 order-2 lg:order-1">
-            <h2 className="font-display font-bold text-xl mb-3">How will you pay?</h2>
-            <div className="grid sm:grid-cols-2 gap-3 mb-6" role="radiogroup" aria-label="Card type">
-              {(
-                [
-                  ["debit", "Debit card", "No card fee"],
-                  ["credit", "Credit card", "+ 2% card processing fee"],
-                ] as const
-              ).map(([type, title, note]) => (
-                <button
-                  key={type}
-                  type="button"
-                  role="radio"
-                  aria-checked={cardType === type}
-                  onClick={() => {
-                    // the same type again only reloads after an error (otherwise the form is already there)
-                    if (type === cardType && error) setAttempt((n) => n + 1);
-                    setCardType(type);
-                  }}
-                  disabled={loading && cardType !== type}
-                  className={`text-left rounded-2xl border px-4 py-3 font-body transition-colors disabled:opacity-60 ${
-                    cardType === type ? "border-[#02d683] bg-[#02d683]/10" : "line-rule bg-card hover:border-[#02d683]/60"
-                  }`}
-                >
-                  <span className="flex items-center justify-between gap-3">
-                    <span className="font-semibold">{title}</span>
-                    {byCard && <span className="font-semibold">{money(byCard[type].total)}</span>}
-                  </span>
-                  <span className="block text-xs text-muted mt-0.5">{note}</span>
-                </button>
-              ))}
-            </div>
-            {!cardType && (
+            <h2 className="font-display font-bold text-xl mb-3">{charges && !charges.cardFee ? "Payment" : "How will you pay?"}</h2>
+            {!charges && <div className="animate-pulse font-body text-muted py-4">Loading…</div>}
+            {charges && !charges.cardFee && (
+              <p className="font-body text-sm text-muted mb-4">Secure card payment by Stripe. Debit and credit cards accepted, no card fee.</p>
+            )}
+            {charges?.cardFee && (
+              <div className="grid sm:grid-cols-2 gap-3 mb-6" role="radiogroup" aria-label="Card type">
+                {(
+                  [
+                    ["debit", "Debit card", "No card fee"],
+                    ["credit", "Credit card", "+ 2% card processing fee"],
+                  ] as const
+                ).map(([type, title, note]) => (
+                  <button
+                    key={type}
+                    type="button"
+                    role="radio"
+                    aria-checked={cardType === type}
+                    onClick={() => {
+                      // the same type again only reloads after an error (otherwise the form is already there)
+                      if (type === cardType && error) setAttempt((n) => n + 1);
+                      setCardType(type);
+                    }}
+                    disabled={loading && cardType !== type}
+                    className={`text-left rounded-2xl border px-4 py-3 font-body transition-colors disabled:opacity-60 ${
+                      cardType === type ? "border-[#02d683] bg-[#02d683]/10" : "line-rule bg-card hover:border-[#02d683]/60"
+                    }`}
+                  >
+                    <span className="flex items-center justify-between gap-3">
+                      <span className="font-semibold">{title}</span>
+                      {byCard && <span className="font-semibold">{money(byCard[type].total)}</span>}
+                    </span>
+                    <span className="block text-xs text-muted mt-0.5">{note}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {charges?.cardFee && !cardType && (
               <p className="font-body text-sm text-muted py-4">
                 Choose debit or credit card to continue. Stripe only accepts the type of card you choose.
               </p>
@@ -196,14 +219,14 @@ export default function CheckoutPage() {
               <span>{fee === null ? "…" : money(fee)}</span>
             </div>
             {/* credit card only; hidden for debit and if the backend sent no card fee at all */}
-            {cardType === "credit" && !(amounts && amounts.processingFee === null) && (
+            {charges?.cardFee !== false && cardType === "credit" && !(amounts && amounts.processingFee === null) && (
               <div className="flex justify-between gap-4 font-body text-sm mt-3">
                 <span>{amounts?.processingFeeLabel || "Card processing fee (2%)"}</span>
                 <span>{processingFee === null ? "…" : money(processingFee)}</span>
               </div>
             )}
-            {/* hidden only if the backend sent no GST at all */}
-            {!(amounts && amounts.gst === null) && (
+            {/* hidden if GST is switched off for shop orders, or the backend sent no GST at all */}
+            {charges?.gst !== false && !(amounts && amounts.gst === null) && (
               <div className="flex justify-between gap-4 font-body text-sm mt-3">
                 <span>{amounts?.gstLabel || "GST (5%)"}</span>
                 <span>{gst === null ? "…" : money(gst)}</span>
@@ -213,7 +236,11 @@ export default function CheckoutPage() {
               <span className="font-display font-bold">Total (CAD)</span>
               <span className="font-display font-extrabold text-2xl">{total === null ? "…" : money(total)}</span>
             </div>
-            <p className="font-body text-xs text-muted mt-3">Shipping time up to 7 days across Canada. Delivery is $50 per station ($10 for Swag-only orders). A 2% card processing fee applies to credit cards only. GST applies to products, delivery and the card fee.</p>
+            <p className="font-body text-xs text-muted mt-3">
+              Shipping time up to 7 days across Canada. Delivery is $50 per station ($10 for Swag-only orders).
+              {charges?.cardFee !== false && " A 2% card processing fee applies to credit cards only."}
+              {charges?.gst !== false && (charges?.cardFee !== false ? " GST applies to products, delivery and the card fee." : " GST applies to products and delivery.")}
+            </p>
           </aside>
         </div>
       </div>

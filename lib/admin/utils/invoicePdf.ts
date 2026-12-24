@@ -234,7 +234,13 @@ async function buildInvoicePdf(inv: any, settings?: Partial<InvoiceSettings> | n
     y += 15;
     doc.setTextColor(...MUTED);
     doc.setFontSize(9);
-    doc.text("Debit card: no fee. Credit card: + 2% card processing fee, plus GST on the fee.", M, y);
+    doc.text(
+      inv.applyCardFee === false
+        ? "Debit and credit cards accepted, no card fee."
+        : `Debit card: no fee. Credit card: + 2% card processing fee${inv.applyGst === false ? "" : ", plus GST on the fee"}.`,
+      M,
+      y,
+    );
     if (qr) {
       const x = W - M - QR;
       // "FAST" = compressed: without it the QR alone makes the PDF ~640 KB, too big to attach to the email

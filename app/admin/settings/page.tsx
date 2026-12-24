@@ -1,4 +1,5 @@
 import { PageHeader } from "@/components/admin/ui";
+import PaymentChargesSettings from "@/components/admin/PaymentChargesSettings";
 
 // Server component on purpose: it can safely check STRIPE_SECRET_KEY exists
 // without ever sending its value to the browser. Only a boolean crosses
@@ -12,9 +13,11 @@ export default function AdminSettingsPage() {
 
   return (
     <div>
-      <PageHeader title="Settings" description="Payment configuration and backend connection status." />
+      <PageHeader title="Settings" description="Tax & fee settings, payment configuration and backend connection status." />
 
       <div className="grid gap-6 max-w-2xl">
+        <PaymentChargesSettings />
+
         <section className="bg-sand/[0.04] border border-sand/10 rounded-xl p-6">
           <h3 className="font-display text-lg font-semibold text-sand mb-1">Stripe</h3>
           <p className="text-sand/50 text-sm font-body mb-5">

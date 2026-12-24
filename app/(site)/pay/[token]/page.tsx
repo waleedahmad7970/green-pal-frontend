@@ -22,6 +22,7 @@ interface PublicInvoice {
   amount: number;
   // what each card type pays (null when paid or cancelled)
   byCard?: { credit: CardTotals; debit: CardTotals } | null;
+  cardFee?: boolean; // false: card fee switched off for this invoice, no debit/credit choice
   issuedAt?: string;
   dueAt?: string;
   paidAt?: string;
@@ -202,7 +203,7 @@ export default function PayInvoicePage() {
 
           {invoice.notes && <p className="font-body text-sm text-muted mt-5 whitespace-pre-line">{invoice.notes}</p>}
 
-          {!paid && !cancelled && !justPaid && byCard && <CardChoice byCard={byCard} paying={paying} onPay={pay} />}
+          {!paid && !cancelled && !justPaid && byCard && <CardChoice byCard={byCard} paying={paying} onPay={pay} cardFee={invoice.cardFee !== false} />}
           {message && <p className="font-body text-sm text-red-500 text-center mt-3">{message}</p>}
           {b.terms && <p className="font-body text-xs text-muted mt-6">{b.terms}</p>}
         </div>
