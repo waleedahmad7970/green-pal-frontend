@@ -5,6 +5,7 @@
 // Stripe then only accepts the chosen type of card, so the choice decides the fee.
 // cardFee false (switched off in Admin): no choice, one Pay button, every card accepted.
 import { useState } from "react";
+import CardTypeOption from "./CardTypeOption";
 
 export type CardType = "credit" | "debit";
 type Totals = { processingFee: number; gst: number; total: number };
@@ -50,33 +51,24 @@ export default function CardChoice({
   return (
     <div className="mt-6">
       <p className="font-display font-bold mb-3">How will you pay?</p>
-      <div className="grid sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Card type">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 pt-1" role="radiogroup" aria-label="Card type">
         {(
           [
-            ["debit", "Debit card", "No card fee"],
+            ["debit", "No card fee"],
             [
               "credit",
-              "Credit card",
-              `Includes 2% card processing fee ${money(byCard.credit.processingFee, currency)}${feeGst > 0 ? ` + GST ${money(feeGst, currency)}` : ""}`,
+              `Incl. 2% card processing fee ${money(byCard.credit.processingFee, currency)}${feeGst > 0 ? ` + GST ${money(feeGst, currency)}` : ""}`,
             ],
           ] as const
-        ).map(([type, title, note]) => (
-          <button
+        ).map(([type, note]) => (
+          <CardTypeOption
             key={type}
-            type="button"
-            role="radio"
-            aria-checked={cardType === type}
-            onClick={() => setCardType(type)}
-            className={`text-left rounded-2xl border px-4 py-3 font-body transition-colors ${
-              cardType === type ? "border-[#02d683] bg-[#02d683]/10" : "line-rule bg-surface hover:border-[#02d683]/60"
-            }`}
-          >
-            <span className="flex items-center justify-between gap-3">
-              <span className="font-semibold">{title}</span>
-              <span className="font-semibold">{money(byCard[type].total, currency)}</span>
-            </span>
-            <span className="block text-xs text-muted mt-0.5">{note}</span>
-          </button>
+            type={type}
+            selected={cardType === type}
+            total={money(byCard[type].total, currency)}
+            note={note}
+            onSelect={() => setCardType(type)}
+          />
         ))}
       </div>
       <button

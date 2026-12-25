@@ -10,6 +10,7 @@ import { getStripe } from "@/lib/stripe/client";
 import { SHIPPING } from "@/lib/site/shipping";
 import { fetchPaymentCharges } from "@/lib/site/services/paymentSettings";
 import type { Charges } from "@/lib/helpers/cardFee";
+import CardTypeOption from "@/components/pay/CardTypeOption";
 
 const money = (n: number) => `$${n.toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -138,34 +139,26 @@ export default function CheckoutPage() {
               <p className="font-body text-sm text-muted mb-4">Secure card payment by Stripe. Debit and credit cards accepted, no card fee.</p>
             )}
             {charges?.cardFee && (
-              <div className="grid sm:grid-cols-2 gap-3 mb-6" role="radiogroup" aria-label="Card type">
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 mb-6 pt-1" role="radiogroup" aria-label="Card type">
                 {(
                   [
-                    ["debit", "Debit card", "No card fee"],
-                    ["credit", "Credit card", "+ 2% card processing fee"],
+                    ["debit", "No card fee"],
+                    ["credit", "+ 2% card processing fee"],
                   ] as const
-                ).map(([type, title, note]) => (
-                  <button
+                ).map(([type, note]) => (
+                  <CardTypeOption
                     key={type}
-                    type="button"
-                    role="radio"
-                    aria-checked={cardType === type}
-                    onClick={() => {
+                    type={type}
+                    selected={cardType === type}
+                    total={byCard ? money(byCard[type].total) : undefined}
+                    note={note}
+                    onSelect={() => {
                       // the same type again only reloads after an error (otherwise the form is already there)
                       if (type === cardType && error) setAttempt((n) => n + 1);
                       setCardType(type);
                     }}
                     disabled={loading && cardType !== type}
-                    className={`text-left rounded-2xl border px-4 py-3 font-body transition-colors disabled:opacity-60 ${
-                      cardType === type ? "border-[#02d683] bg-[#02d683]/10" : "line-rule bg-card hover:border-[#02d683]/60"
-                    }`}
-                  >
-                    <span className="flex items-center justify-between gap-3">
-                      <span className="font-semibold">{title}</span>
-                      {byCard && <span className="font-semibold">{money(byCard[type].total)}</span>}
-                    </span>
-                    <span className="block text-xs text-muted mt-0.5">{note}</span>
-                  </button>
+                  />
                 ))}
               </div>
             )}
