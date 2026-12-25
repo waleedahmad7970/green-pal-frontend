@@ -132,8 +132,8 @@ export default function CheckoutPage() {
         <h1 className="font-display font-extrabold text-3xl sm:text-4xl mt-3 mb-8">Checkout</h1>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-          {/* left: what is being paid for + how */}
-          <div className="lg:col-span-7 space-y-8">
+          {/* left: what is being paid for (stays in view on desktop) */}
+          <div className="lg:col-span-5 lg:sticky lg:top-28">
             <aside className="border line-rule bg-card rounded-3xl p-6">
               <h2 className="font-display font-bold text-xl mb-5">Order summary ({cartCount(items)} items)</h2>
               <ul className="space-y-3 font-body text-sm">
@@ -190,7 +190,10 @@ export default function CheckoutPage() {
                 {charges?.gst !== false && (charges?.cardFee !== false ? " GST applies to products, delivery and the card fee." : " GST applies to products and delivery.")}
               </p>
             </aside>
+          </div>
 
+          {/* right: how to pay, then the secure payment form */}
+          <div className="lg:col-span-7 space-y-8">
             <section>
               <h2 className="font-display font-bold text-xl mb-3">{charges && !charges.cardFee ? "Payment" : "How will you pay?"}</h2>
               {!charges && <div className="animate-pulse font-body text-muted py-4">Loading…</div>}
@@ -222,42 +225,41 @@ export default function CheckoutPage() {
                 </div>
               )}
             </section>
-          </div>
 
-          {/* right: the secure payment form */}
-          <section className="lg:col-span-5">
-            <h2 className="font-display font-bold text-xl mb-3 flex items-center gap-2">
-              <svg viewBox="0 0 24 24" className="w-5 h-5 text-[#02a868]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <rect x="4" y="10" width="16" height="11" rx="2" />
-                <path d="M8 10V7a4 4 0 0 1 8 0v3" />
-              </svg>
-              Secure payment
-            </h2>
-            {charges?.cardFee && !cardType && (
-              <div className="border-2 border-dashed line-rule rounded-3xl px-6 py-14 text-center font-body">
-                <span className="mx-auto mb-4 flex items-center justify-center w-12 h-12 rounded-full bg-[#02d683]/15 text-[#02a868]">
-                  <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <rect x="4" y="10" width="16" height="11" rx="2" />
-                    <path d="M8 10V7a4 4 0 0 1 8 0v3" />
-                  </svg>
-                </span>
-                <p className="font-display font-bold text-lg">Pick a card to continue</p>
-                <p className="text-sm text-muted mt-1 max-w-sm mx-auto">
-                  Choose debit or credit card to continue. Stripe only accepts the type of card you choose.
-                </p>
-              </div>
-            )}
-            {loading && <div className="animate-pulse font-body text-muted py-10">Loading secure payment form…</div>}
-            {error && (
-              <div className="border line-rule bg-card rounded-2xl p-6 font-body text-sm">
-                <p className="mb-3">{error}</p>
-                <Link href="/cart" className="text-[#02d683] font-semibold">
-                  Return to cart
-                </Link>
-              </div>
-            )}
-            <div ref={mountRef} />
-          </section>
+            <section>
+              <h2 className="font-display font-bold text-xl mb-3 flex items-center gap-2">
+                <svg viewBox="0 0 24 24" className="w-5 h-5 text-[#02a868]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="4" y="10" width="16" height="11" rx="2" />
+                  <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+                </svg>
+                Secure payment
+              </h2>
+              {charges?.cardFee && !cardType && (
+                <div className="border-2 border-dashed line-rule rounded-3xl px-6 py-14 text-center font-body">
+                  <span className="mx-auto mb-4 flex items-center justify-center w-12 h-12 rounded-full bg-[#02d683]/15 text-[#02a868]">
+                    <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <rect x="4" y="10" width="16" height="11" rx="2" />
+                      <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+                    </svg>
+                  </span>
+                  <p className="font-display font-bold text-lg">Pick a card to continue</p>
+                  <p className="text-sm text-muted mt-1 max-w-sm mx-auto">
+                    Choose debit or credit card to continue. Stripe only accepts the type of card you choose.
+                  </p>
+                </div>
+              )}
+              {loading && <div className="animate-pulse font-body text-muted py-10">Loading secure payment form…</div>}
+              {error && (
+                <div className="border line-rule bg-card rounded-2xl p-6 font-body text-sm">
+                  <p className="mb-3">{error}</p>
+                  <Link href="/cart" className="text-[#02d683] font-semibold">
+                    Return to cart
+                  </Link>
+                </div>
+              )}
+              <div ref={mountRef} />
+            </section>
+          </div>
         </div>
       </div>
     </main>
