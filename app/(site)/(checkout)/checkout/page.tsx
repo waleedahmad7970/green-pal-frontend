@@ -131,41 +131,121 @@ export default function CheckoutPage() {
         </Link>
         <h1 className="font-display font-extrabold text-3xl sm:text-4xl mt-3 mb-8">Checkout</h1>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          <section className="lg:col-span-7 order-2 lg:order-1">
-            <h2 className="font-display font-bold text-xl mb-3">{charges && !charges.cardFee ? "Payment" : "How will you pay?"}</h2>
-            {!charges && <div className="animate-pulse font-body text-muted py-4">Loading…</div>}
-            {charges && !charges.cardFee && (
-              <p className="font-body text-sm text-muted mb-4">Secure card payment by Stripe. Debit and credit cards accepted, no card fee.</p>
-            )}
-            {charges?.cardFee && (
-              <div className="grid grid-cols-2 gap-3 sm:gap-4 mb-6 pt-1" role="radiogroup" aria-label="Card type">
-                {(
-                  [
-                    ["debit", "No card fee"],
-                    ["credit", "+ 2% card processing fee"],
-                  ] as const
-                ).map(([type, note]) => (
-                  <CardTypeOption
-                    key={type}
-                    type={type}
-                    selected={cardType === type}
-                    total={byCard ? money(byCard[type].total) : undefined}
-                    note={note}
-                    onSelect={() => {
-                      // the same type again only reloads after an error (otherwise the form is already there)
-                      if (type === cardType && error) setAttempt((n) => n + 1);
-                      setCardType(type);
-                    }}
-                    disabled={loading && cardType !== type}
-                  />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+          {/* left: what is being paid for + how */}
+          <div className="lg:col-span-7 space-y-8">
+            <aside className="border line-rule bg-card rounded-3xl p-6">
+              <h2 className="font-display font-bold text-xl mb-5">Order summary ({cartCount(items)} items)</h2>
+              <ul className="space-y-3 font-body text-sm">
+                {items.map((i) => (
+                  <li key={lineKey(i)}>
+                    <div className="flex justify-between gap-4">
+                      <span>
+                        <span className="font-semibold">{i.name}</span>
+                        {i.color && <span className="text-muted"> · {i.color}</span>}{" "}
+                        <span className="text-muted">× {i.quantity}</span>
+                      </span>
+                      <span>{money(i.price * i.quantity)}</span>
+                    </div>
+                    {hasInstallation(i) && (
+                      <div className="flex justify-between gap-4 mt-1 pl-3">
+                        <span className="text-signal-dim font-medium">
+                          Installation{" "}
+                          {i.installation?.priceType === "per_order" ? "(per order)" : `× ${i.quantity}`}
+                        </span>
+                        <span>{money(installationCost(i))}</span>
+                      </div>
+                    )}
+                  </li>
                 ))}
+              </ul>
+              <div className="flex justify-between gap-4 font-body text-sm border-t line-rule mt-4 pt-4">
+                <span>
+                  Delivery
+                  <span className="block text-xs text-muted">{SHIPPING.label}</span>
+                </span>
+                <span>{fee === null ? "…" : money(fee)}</span>
               </div>
-            )}
-            {charges?.cardFee && !cardType && (
-              <p className="font-body text-sm text-muted py-4">
-                Choose debit or credit card to continue. Stripe only accepts the type of card you choose.
+              {/* credit card only; hidden for debit and if the backend sent no card fee at all */}
+              {charges?.cardFee !== false && cardType === "credit" && !(amounts && amounts.processingFee === null) && (
+                <div className="flex justify-between gap-4 font-body text-sm mt-3">
+                  <span>{amounts?.processingFeeLabel || "Card processing fee (2%)"}</span>
+                  <span>{processingFee === null ? "…" : money(processingFee)}</span>
+                </div>
+              )}
+              {/* hidden if GST is switched off for shop orders, or the backend sent no GST at all */}
+              {charges?.gst !== false && !(amounts && amounts.gst === null) && (
+                <div className="flex justify-between gap-4 font-body text-sm mt-3">
+                  <span>{amounts?.gstLabel || "GST (5%)"}</span>
+                  <span>{gst === null ? "…" : money(gst)}</span>
+                </div>
+              )}
+              <div className="flex justify-between items-baseline border-t line-rule mt-5 pt-5">
+                <span className="font-display font-bold">Total (CAD)</span>
+                <span className="font-display font-extrabold text-2xl">{total === null ? "…" : money(total)}</span>
+              </div>
+              <p className="font-body text-xs text-muted mt-3">
+                Shipping time up to 7 days across Canada. Delivery is $50 per station ($10 for Swag-only orders).
+                {charges?.cardFee !== false && " A 2% card processing fee applies to credit cards only."}
+                {charges?.gst !== false && (charges?.cardFee !== false ? " GST applies to products, delivery and the card fee." : " GST applies to products and delivery.")}
               </p>
+            </aside>
+
+            <section>
+              <h2 className="font-display font-bold text-xl mb-3">{charges && !charges.cardFee ? "Payment" : "How will you pay?"}</h2>
+              {!charges && <div className="animate-pulse font-body text-muted py-4">Loading…</div>}
+              {charges && !charges.cardFee && (
+                <p className="font-body text-sm text-muted">Secure card payment by Stripe. Debit and credit cards accepted, no card fee.</p>
+              )}
+              {charges?.cardFee && (
+                <div className="grid grid-cols-2 gap-4 sm:gap-6 pt-2" role="radiogroup" aria-label="Card type">
+                  {(
+                    [
+                      ["debit", "No card fee"],
+                      ["credit", "+ 2% card processing fee"],
+                    ] as const
+                  ).map(([type, note]) => (
+                    <CardTypeOption
+                      key={type}
+                      type={type}
+                      selected={cardType === type}
+                      total={byCard ? money(byCard[type].total) : undefined}
+                      note={note}
+                      onSelect={() => {
+                        // the same type again only reloads after an error (otherwise the form is already there)
+                        if (type === cardType && error) setAttempt((n) => n + 1);
+                        setCardType(type);
+                      }}
+                      disabled={loading && cardType !== type}
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
+
+          {/* right: the secure payment form */}
+          <section className="lg:col-span-5">
+            <h2 className="font-display font-bold text-xl mb-3 flex items-center gap-2">
+              <svg viewBox="0 0 24 24" className="w-5 h-5 text-[#02a868]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="4" y="10" width="16" height="11" rx="2" />
+                <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+              </svg>
+              Secure payment
+            </h2>
+            {charges?.cardFee && !cardType && (
+              <div className="border-2 border-dashed line-rule rounded-3xl px-6 py-14 text-center font-body">
+                <span className="mx-auto mb-4 flex items-center justify-center w-12 h-12 rounded-full bg-[#02d683]/15 text-[#02a868]">
+                  <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect x="4" y="10" width="16" height="11" rx="2" />
+                    <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+                  </svg>
+                </span>
+                <p className="font-display font-bold text-lg">Pick a card to continue</p>
+                <p className="text-sm text-muted mt-1 max-w-sm mx-auto">
+                  Choose debit or credit card to continue. Stripe only accepts the type of card you choose.
+                </p>
+              </div>
             )}
             {loading && <div className="animate-pulse font-body text-muted py-10">Loading secure payment form…</div>}
             {error && (
@@ -178,63 +258,6 @@ export default function CheckoutPage() {
             )}
             <div ref={mountRef} />
           </section>
-
-          <aside className="lg:col-span-5 order-1 lg:order-2 border line-rule bg-card rounded-3xl p-6 h-fit">
-            <h2 className="font-display font-bold text-xl mb-5">Order summary ({cartCount(items)} items)</h2>
-            <ul className="space-y-3 font-body text-sm">
-              {items.map((i) => (
-                <li key={lineKey(i)}>
-                  <div className="flex justify-between gap-4">
-                    <span>
-                      <span className="font-semibold">{i.name}</span>
-                      {i.color && <span className="text-muted"> · {i.color}</span>}{" "}
-                      <span className="text-muted">× {i.quantity}</span>
-                    </span>
-                    <span>{money(i.price * i.quantity)}</span>
-                  </div>
-                  {hasInstallation(i) && (
-                    <div className="flex justify-between gap-4 mt-1 pl-3">
-                      <span className="text-signal-dim font-medium">
-                        Installation{" "}
-                        {i.installation?.priceType === "per_order" ? "(per order)" : `× ${i.quantity}`}
-                      </span>
-                      <span>{money(installationCost(i))}</span>
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
-            <div className="flex justify-between gap-4 font-body text-sm border-t line-rule mt-4 pt-4">
-              <span>
-                Delivery
-                <span className="block text-xs text-muted">{SHIPPING.label}</span>
-              </span>
-              <span>{fee === null ? "…" : money(fee)}</span>
-            </div>
-            {/* credit card only; hidden for debit and if the backend sent no card fee at all */}
-            {charges?.cardFee !== false && cardType === "credit" && !(amounts && amounts.processingFee === null) && (
-              <div className="flex justify-between gap-4 font-body text-sm mt-3">
-                <span>{amounts?.processingFeeLabel || "Card processing fee (2%)"}</span>
-                <span>{processingFee === null ? "…" : money(processingFee)}</span>
-              </div>
-            )}
-            {/* hidden if GST is switched off for shop orders, or the backend sent no GST at all */}
-            {charges?.gst !== false && !(amounts && amounts.gst === null) && (
-              <div className="flex justify-between gap-4 font-body text-sm mt-3">
-                <span>{amounts?.gstLabel || "GST (5%)"}</span>
-                <span>{gst === null ? "…" : money(gst)}</span>
-              </div>
-            )}
-            <div className="flex justify-between items-baseline border-t line-rule mt-5 pt-5">
-              <span className="font-display font-bold">Total (CAD)</span>
-              <span className="font-display font-extrabold text-2xl">{total === null ? "…" : money(total)}</span>
-            </div>
-            <p className="font-body text-xs text-muted mt-3">
-              Shipping time up to 7 days across Canada. Delivery is $50 per station ($10 for Swag-only orders).
-              {charges?.cardFee !== false && " A 2% card processing fee applies to credit cards only."}
-              {charges?.gst !== false && (charges?.cardFee !== false ? " GST applies to products, delivery and the card fee." : " GST applies to products and delivery.")}
-            </p>
-          </aside>
         </div>
       </div>
     </main>
