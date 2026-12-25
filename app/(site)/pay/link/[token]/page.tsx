@@ -84,7 +84,7 @@ export default function PayLinkPage() {
 
   return (
     <main className="min-h-screen bg-surface pt-32 pb-24">
-      <div className="max-w-xl mx-auto px-4 sm:px-6">
+      <div className="max-w-2xl mx-auto px-4 sm:px-6">
         <div className="border line-rule bg-card rounded-3xl p-6 sm:p-8">
           <p className="font-body text-xs uppercase tracking-wider text-muted">Payment to Greenpal</p>
           <h1 className="font-display font-extrabold text-2xl sm:text-3xl mt-1">{link.title}</h1>

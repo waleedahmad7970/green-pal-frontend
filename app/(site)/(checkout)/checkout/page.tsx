@@ -201,7 +201,7 @@ export default function CheckoutPage() {
                 <p className="font-body text-sm text-muted">Secure card payment by Stripe. Debit and credit cards accepted, no card fee.</p>
               )}
               {charges?.cardFee && (
-                <div className="grid grid-cols-2 gap-4 sm:gap-6 pt-2" role="radiogroup" aria-label="Card type">
+                <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-5 sm:gap-6 pt-2" role="radiogroup" aria-label="Card type">
                   {(
                     [
                       ["debit", "No card fee"],
@@ -234,6 +234,37 @@ export default function CheckoutPage() {
                 </svg>
                 Secure payment
               </h2>
+              {/* which card works below, and a one-click switch (Stripe's own error for the wrong type is
+                  "The card funding type is not accepted", which we cannot change) */}
+              {charges?.cardFee && cardType && (
+                <div
+                  role="note"
+                  className="mb-4 flex flex-col sm:flex-row sm:items-center gap-3 rounded-2xl border border-[#02d683]/40 bg-[#02d683]/10 px-4 py-3 font-body text-sm"
+                >
+                  <span className="flex items-start gap-2.5 flex-1">
+                    <svg viewBox="0 0 24 24" className="w-5 h-5 mt-0.5 shrink-0 text-[#02a868]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <rect x="2.5" y="5" width="19" height="14" rx="2.5" />
+                      <path d="M2.5 10h19M6.5 15h4" />
+                    </svg>
+                    <span>
+                      <span className="font-semibold">You chose {cardType === "debit" ? "Debit card" : "Credit card"}.</span> Only{" "}
+                      {cardType === "debit" ? "debit cards" : "credit cards"} work below.{" "}
+                      <span className="text-muted">
+                        If Stripe says &ldquo;card funding type is not accepted&rdquo;, your card is a{" "}
+                        {cardType === "debit" ? "credit card" : "debit or prepaid card"}.
+                      </span>
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setCardType(cardType === "debit" ? "credit" : "debit")}
+                    disabled={loading}
+                    className="shrink-0 self-start sm:self-auto rounded-full border border-[#02d683] px-4 py-2 font-semibold text-[#02a868] hover:bg-[#02d683] hover:text-ink transition-colors disabled:opacity-60"
+                  >
+                    {cardType === "debit" ? "Paying by credit card? Switch →" : "Paying by debit card? Switch →"}
+                  </button>
+                </div>
+              )}
               {charges?.cardFee && !cardType && (
                 <div className="border-2 border-dashed line-rule rounded-3xl px-6 py-14 text-center font-body">
                   <span className="mx-auto mb-4 flex items-center justify-center w-12 h-12 rounded-full bg-[#02d683]/15 text-[#02a868]">

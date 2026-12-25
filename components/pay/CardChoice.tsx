@@ -51,7 +51,7 @@ export default function CardChoice({
   return (
     <div className="mt-6">
       <p className="font-display font-bold mb-3">How will you pay?</p>
-      <div className="grid grid-cols-2 gap-4 sm:gap-6 pt-2" role="radiogroup" aria-label="Card type">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-5 sm:gap-6 pt-2" role="radiogroup" aria-label="Card type">
         {(
           [
             ["debit", "No card fee"],

@@ -69,7 +69,7 @@ const WorldDots = () => (
 );
 
 const Chip = () => (
-  <svg viewBox="0 0 44 34" className="w-9 sm:w-11 h-auto drop-shadow-md" aria-hidden="true">
+  <svg viewBox="0 0 44 34" className="w-[14cqw] h-auto drop-shadow-md" aria-hidden="true">
     <defs>
       <linearGradient id="gp-chip" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0" stopColor="#fbf0c0" />
@@ -83,7 +83,7 @@ const Chip = () => (
 );
 
 const Contactless = () => (
-  <svg viewBox="0 0 24 24" className="w-5 sm:w-6 h-auto text-white/85" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+  <svg viewBox="0 0 24 24" className="w-[7.5cqw] h-auto text-white/85" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
     <path d="M8.5 8.5a5 5 0 0 1 0 7" />
     <path d="M12 6a8.5 8.5 0 0 1 0 12" />
     <path d="M15.5 3.5a12 12 0 0 1 0 17" />
@@ -142,7 +142,7 @@ export default function CardTypeOption({
         onPointerMove={onMove}
         onPointerLeave={onLeave}
         disabled={disabled}
-        style={{ transform: "rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))" }}
+        style={{ transform: "rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))", containerType: "inline-size" }}
         className={`group relative isolate block w-full text-left text-white rounded-[16px] sm:rounded-[20px] overflow-hidden
           aspect-[1.586] transition-[transform,box-shadow,filter,outline-color] duration-300 ease-out will-change-transform
           disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none ${look.base} ${
@@ -157,7 +157,7 @@ export default function CardTypeOption({
         <span aria-hidden="true" className="absolute -z-10 inset-0">
           <WorldDots />
         </span>
-        <GPMark variant="outline" className="absolute -z-10 -left-8 -bottom-10 w-44 h-auto text-white/[0.07]" />
+        <GPMark variant="outline" className="absolute -z-10 -left-[10cqw] -bottom-[12cqw] w-[55cqw] h-auto text-white/[0.07]" />
         {/* glass edge and top light */}
         <span aria-hidden="true" className="absolute inset-0 rounded-[inherit] ring-1 ring-inset ring-white/25" />
         <span aria-hidden="true" className="absolute inset-x-0 top-0 h-2/5 bg-gradient-to-b from-white/[0.16] to-transparent" />
@@ -173,19 +173,19 @@ export default function CardTypeOption({
             translate-x-0 group-hover:translate-x-[450%] transition-transform duration-[1100ms] ease-out motion-reduce:hidden"
         />
 
-        <span className="absolute inset-0 p-3.5 sm:p-5 flex flex-col justify-between">
+        <span className="absolute inset-0 p-[6cqw] flex flex-col justify-between">
           {/* top: chip + tap, bank name */}
           <span className="flex items-start justify-between gap-2">
-            <span className="flex items-center gap-1.5 sm:gap-2 mt-1">
+            <span className="flex items-center gap-[2.5cqw] mt-[1cqw]">
               <Chip />
               <Contactless />
             </span>
             <span className="text-right leading-none">
-              <span className={`flex items-center justify-end gap-1 font-display font-extrabold text-[13px] sm:text-base tracking-tight ${EMBOSS}`}>
-                <GPMark className="w-4 h-3 sm:w-5 sm:h-4 text-white" />
+              <span className={`flex items-center justify-end gap-1 font-display font-extrabold text-[max(11px,6.2cqw)] tracking-tight ${EMBOSS}`}>
+                <GPMark className="w-[6.5cqw] h-[5cqw] text-white" />
                 greenpal
               </span>
-              <span className="block mt-1 font-display font-bold text-[9px] sm:text-[10px] tracking-[0.22em] uppercase text-white/85">
+              <span className="block mt-[1.4cqw] font-display font-bold text-[max(8px,3.6cqw)] tracking-[0.22em] uppercase text-white/85">
                 {look.label}
               </span>
             </span>
@@ -193,26 +193,26 @@ export default function CardTypeOption({
 
           {/* middle: embossed number + hologram */}
           <span className="flex items-center justify-between gap-2">
-            <span className={`hidden sm:block font-mono font-semibold text-[12px] lg:text-[14px] tracking-[0.06em] whitespace-nowrap overflow-hidden text-white/95 ${EMBOSS}`}>
+            <span className={`block font-mono font-semibold text-[5.4cqw] tracking-[0.08em] whitespace-nowrap overflow-hidden text-white/95 ${EMBOSS}`}>
               •••• •••• •••• {look.last4}
             </span>
             <span
               aria-hidden="true"
-              className="hidden sm:block shrink-0 w-9 h-6 rounded-md ring-1 ring-white/40 shadow-inner bg-[conic-gradient(from_120deg,#e5e7eb,#a7f3d0,#bae6fd,#f5d0fe,#fde68a,#e5e7eb)] opacity-90"
+              className="block shrink-0 w-[12cqw] h-[8cqw] rounded-[1.6cqw] ring-1 ring-white/40 shadow-inner bg-[conic-gradient(from_120deg,#e5e7eb,#a7f3d0,#bae6fd,#f5d0fe,#fde68a,#e5e7eb)] opacity-90"
             />
           </span>
 
           {/* bottom: you pay + fee */}
           <span className="flex items-end justify-between gap-2">
             <span className="min-w-0">
-              <span className="block font-body text-[8px] sm:text-[9px] uppercase tracking-[0.2em] text-white/75">You pay</span>
-              <span className={`block font-display font-extrabold text-lg sm:text-[1.55rem] leading-tight tracking-tight whitespace-nowrap ${EMBOSS}`}>
+              <span className="block font-body text-[max(7px,3.3cqw)] uppercase tracking-[0.2em] text-white/75">You pay</span>
+              <span className={`block font-display font-extrabold text-[9.5cqw] leading-tight tracking-tight whitespace-nowrap ${EMBOSS}`}>
                 {total ?? <span className="text-white/60">•••••</span>}
               </span>
             </span>
             <span className="text-right shrink-0">
-              <span className="block font-body text-[8px] sm:text-[9px] uppercase tracking-[0.2em] text-white/75">Card fee</span>
-              <span className={`block font-mono font-bold text-xs sm:text-sm ${EMBOSS}`}>{look.fee}</span>
+              <span className="block font-body text-[max(7px,3.3cqw)] uppercase tracking-[0.2em] text-white/75">Card fee</span>
+              <span className={`block font-mono font-bold text-[max(10px,5cqw)] ${EMBOSS}`}>{look.fee}</span>
             </span>
           </span>
         </span>
