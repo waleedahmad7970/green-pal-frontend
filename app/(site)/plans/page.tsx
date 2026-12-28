@@ -439,8 +439,8 @@ export default function PlansPage() {
             className="font-body text-base sm:text-lg md:text-xl text-muted max-w-2xl mx-auto leading-relaxed"
           >
             You pay one time. We buy the station, put it in a busy place and run
-            it. Every month we send you 50% of the net rental revenue from your
-            station.
+            it. Every month we send you 50% of the net rental revenue and 50% of
+            the screen advertising revenue from your station.
           </motion.p>
         </motion.div>
 
@@ -708,7 +708,7 @@ export default function PlansPage() {
                     {
                       label: "Your Share",
                       cells: plans.map(
-                        () => "50% of the net rental revenue, paid monthly",
+                        () => "50% of rental and 50% of ad revenue, paid monthly",
                       ),
                       accent: true,
                     },

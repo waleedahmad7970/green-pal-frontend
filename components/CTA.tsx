@@ -105,7 +105,7 @@ export default function CTA({
                             </li>
 
                             <li>
-                                Co-funded - we build it together and split revenue 50/50.
+                                Co-funded - we build it together and split rental and ad revenue 50/50.
                             </li>
 
                             {SHOW_FRANCHISE && (

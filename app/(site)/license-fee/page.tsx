@@ -79,7 +79,7 @@ const MONEY = [
         icon: "screen",
         title: "Digital Advertising Revenue",
         text: "Unlock additional revenue opportunities through digital advertising on compatible Greenpal charging stations.",
-        share: "20%",
+        share: "80%",
         shareText: "of screen advertising revenue to you",
     },
 ] as const;
@@ -120,6 +120,7 @@ const VENUE_GETS = [
     "A service their guests already ask for",
     "Zero cost to host the station",
     "A share of rental revenue (20% under standard terms)",
+    "80% of screen advertising revenue",
     "Their own branding on the station screen",
 ];
 
@@ -205,7 +206,7 @@ const FAQ = [
     },
     {
         q: "How do I generate revenue?",
-        a: "From power bank rentals and eligible screen advertising. You receive 80% of net rental revenue and 20% of screen advertising revenue, paid monthly on one statement.",
+        a: "From power bank rentals and eligible screen advertising. You receive 80% of net rental revenue and 80% of screen advertising revenue, paid monthly on one statement.",
     },
     {
         q: "How do I become a license partner?",
