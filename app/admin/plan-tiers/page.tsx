@@ -8,6 +8,9 @@ import { usePlanTierStore } from "@/lib/admin/slices/usePlanTierStore";
 import toast from "react-hot-toast";
 import { uploadImage } from "@/lib/admin/services/upload";
 import { PlanTier } from "@/lib/admin/services/planTierService";
+import { ALL_CHARGES, type Charges } from "@/lib/helpers/cardFee";
+import ChargesPreview from "@/components/admin/ChargesPreview";
+import { getPaymentCharges } from "@/lib/admin/services/paymentSettings";
 
 const emptyTier = {
   name: "",
@@ -113,11 +116,20 @@ export default function AdminPlanTiersPage() {
   const [customerName, setCustomerName] = useState("");
   const [customPrice, setCustomPrice] = useState("");
   const [generatedUrl, setGeneratedUrl] = useState<string | null>(null);
+  const [generatedDebitUrl, setGeneratedDebitUrl] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
+  // Admin > Settings > Tax & fee settings for tier links, for the price preview
+  const [tierCharges, setTierCharges] = useState<Charges>(ALL_CHARGES);
 
   useEffect(() => {
     fetchTiers();
   }, [fetchTiers]);
+
+  useEffect(() => {
+    getPaymentCharges()
+      .then((c) => setTierCharges(c.tier))
+      .catch(() => setTierCharges(ALL_CHARGES));
+  }, []);
 
   const filteredTiers = Array.isArray(tiers)
     ? tiers.filter(
@@ -174,6 +186,7 @@ export default function AdminPlanTiersPage() {
     setCustomerEmail("");
     setCustomerName("");
     setGeneratedUrl(null);
+    setGeneratedDebitUrl(null);
   };
 
   const handleGeneratePaymentLink = async () => {
@@ -185,7 +198,9 @@ export default function AdminPlanTiersPage() {
         customerName: customerName.trim() || undefined,
         customPrice: customPrice ? parseFloat(customPrice) : undefined,
       });
-      setGeneratedUrl(result.url);
+      setGeneratedUrl(result.url); // credit card link (card fee off: the one link for every card)
+      // debit card link; the same link when the card fee is off, so only one is shown
+      setGeneratedDebitUrl(result.debitUrl && result.debitUrl !== result.url ? result.debitUrl : null);
     } catch (err) {
       // handled
     } finally {
@@ -711,34 +726,48 @@ export default function AdminPlanTiersPage() {
                 className={inputClass}
               />
             </FormField>
+            {Number(customPrice) > 0 && (
+              <ChargesPreview amount={Number(customPrice)} charges={tierCharges} choiceNote="The email has both links." />
+            )}
 
             <p className="text-sand/40 text-xs font-body">
               This creates a secure Stripe Checkout session. If customer email is specified, the payment link will be automatically emailed to them with full instructions.
             </p>
 
             {generatedUrl && (
-              <div className="p-3 bg-black/40 border border-signal/40 rounded-lg space-y-2">
-                <p className="text-xs text-signal font-medium">Link Generated Successfully:</p>
-                <p className="text-xs text-sand/80 font-mono break-all bg-black/30 p-2 rounded">
-                  {generatedUrl}
-                </p>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => copyToClipboard(generatedUrl)}
-                    className="px-3 py-1 bg-signal text-black rounded text-xs font-medium hover:bg-signal/80"
-                  >
-                    Copy Link
-                  </button>
-                  <a
-                    href={generatedUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-3 py-1 border border-sand/20 text-sand text-xs rounded hover:bg-sand/10"
-                  >
-                    Open Link ↗
-                  </a>
-                </div>
+              <div className="p-3 bg-black/40 border border-signal/40 rounded-lg space-y-3">
+                <p className="text-xs text-signal font-medium">Links Generated Successfully:</p>
+                {/* One link per card type: debit (no fee) and credit (+ 2% card processing fee) */}
+                {(
+                  [
+                    ["Debit card link (no fee)", generatedDebitUrl],
+                    [generatedDebitUrl ? "Credit card link (+ 2% fee)" : "Payment link (any card)", generatedUrl],
+                  ] as const
+                )
+                  .filter(([, url]) => !!url)
+                  .map(([label, url]) => (
+                    <div key={label} className="space-y-2">
+                      <p className="text-xs text-sand/60">{label}</p>
+                      <p className="text-xs text-sand/80 font-mono break-all bg-black/30 p-2 rounded">{url}</p>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => copyToClipboard(url as string)}
+                          className="px-3 py-1 bg-signal text-black rounded text-xs font-medium hover:bg-signal/80"
+                        >
+                          Copy Link
+                        </button>
+                        <a
+                          href={url as string}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-3 py-1 border border-sand/20 text-sand text-xs rounded hover:bg-sand/10"
+                        >
+                          Open Link ↗
+                        </a>
+                      </div>
+                    </div>
+                  ))}
               </div>
             )}
 

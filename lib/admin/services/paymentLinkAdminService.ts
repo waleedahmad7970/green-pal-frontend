@@ -6,7 +6,14 @@ export interface CustomPaymentLink {
   title: string;
   description?: string;
   note?: string;
-  amount: number;
+  amount: number; // the price before the card fee and GST
+  processingFee?: number; // 2% card processing fee (0 on links made before the fee)
+  gst?: number;
+  total?: number; // what the customer pays by credit card
+  debitGst?: number;
+  debitTotal?: number; // what the customer pays by debit card (no fee; 0 on links made before the card choice)
+  applyGst?: boolean; // 5% GST on this link
+  applyCardFee?: boolean; // false: no debit/credit choice, every card, no fee
   currency: string;
   customerName?: string;
   customerEmail?: string;
@@ -14,6 +21,8 @@ export interface CustomPaymentLink {
   status: "active" | "paid" | "cancelled";
   paidCount: number;
   createdAt: string;
+  /** The admin who created the link (null for very old links or a deleted admin account) */
+  createdBy?: { _id: string; name?: string; email?: string } | null;
 }
 
 export interface NewPaymentLink {
@@ -25,6 +34,8 @@ export interface NewPaymentLink {
   customerName?: string;
   customerEmail?: string;
   reusable: boolean;
+  applyGst?: boolean; // left out: Admin > Settings > Tax & fee settings decides
+  applyCardFee?: boolean;
 }
 
 const unwrap = (response: any) => {

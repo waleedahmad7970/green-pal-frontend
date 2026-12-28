@@ -2,16 +2,25 @@
 
 import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import QRCode from "qrcode";
-import { FormField, PageHeader, PrimaryButton, inputClass } from "@/components/admin/ui";
+import { AdminModal, FormField, PageHeader, PrimaryButton, inputClass } from "@/components/admin/ui";
+import SharePayLink from "@/components/admin/SharePayLink";
 import {
   cancelPaymentLink,
   createPaymentLink,
   fetchPaymentLinks,
   type CustomPaymentLink,
 } from "@/lib/admin/services/paymentLinkAdminService";
+import type { Charges } from "@/lib/helpers/cardFee";
+import { DEFAULT_CHARGES } from "@/lib/site/services/paymentSettings";
+import ChargesPreview from "@/components/admin/ChargesPreview";
+import { getPaymentCharges } from "@/lib/admin/services/paymentSettings";
 
-const money = (l: CustomPaymentLink) => `$${l.amount.toFixed(2)} ${l.currency.toUpperCase()}`;
+const fmt = (n: number, currency: string) => `$${n.toFixed(2)} ${currency.toUpperCase()}`;
+// What the customer pays: debit card (no fee) / credit card (+ 2% fee). Older links: one amount.
+const money = (l: CustomPaymentLink) =>
+  l.applyCardFee !== false && l.debitTotal && l.debitTotal > 0 && l.total
+    ? `Debit ${fmt(l.debitTotal, l.currency)} · Credit ${fmt(l.total, l.currency)}`
+    : fmt(l.total && l.total > 0 ? l.total : l.amount, l.currency);
 
 const STATUS_STYLE: Record<CustomPaymentLink["status"], string> = {
   active: "bg-emerald-400/15 text-emerald-300",
@@ -28,6 +37,9 @@ const emptyForm = {
   customerName: "",
   customerEmail: "",
   reusable: false,
+  // the settings' default for Admin payment links: no GST, no card fee (replaced once the settings load)
+  applyGst: DEFAULT_CHARGES.paymentLink.gst,
+  applyCardFee: DEFAULT_CHARGES.paymentLink.cardFee,
 };
 
 async function copyText(text: string, okMessage: string) {
@@ -39,46 +51,19 @@ async function copyText(text: string, okMessage: string) {
   }
 }
 
-function QrBlock({ link }: { link: CustomPaymentLink }) {
-  const [dataUrl, setDataUrl] = useState("");
-
-  useEffect(() => {
-    let cancelled = false;
-    QRCode.toDataURL(link.url, { width: 600, margin: 2, errorCorrectionLevel: "M" })
-      .then((u) => !cancelled && setDataUrl(u))
-      .catch(() => !cancelled && setDataUrl(""));
-    return () => {
-      cancelled = true;
-    };
-  }, [link.url]);
-
-  if (!dataUrl) return <p className="text-sand/40 text-xs">Preparing QR…</p>;
-
-  const fileName = `greenpal-payment-${link.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}.png`;
-
-  return (
-    <div className="flex flex-col items-center gap-3">
-      {/* White background so the code scans in dark mode too */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={dataUrl} alt="Payment QR code" className="w-44 h-44 rounded-lg bg-white p-1" />
-      <a
-        href={dataUrl}
-        download={fileName}
-        className="text-signal text-xs font-body hover:underline"
-      >
-        Download QR (PNG)
-      </a>
-    </div>
-  );
-}
-
 export default function AdminPaymentLinksPage() {
   const [links, setLinks] = useState<CustomPaymentLink[]>([]);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
   const [created, setCreated] = useState<CustomPaymentLink | null>(null);
-  const [openQrId, setOpenQrId] = useState<string | null>(null);
+  const [sharing, setSharing] = useState<CustomPaymentLink | null>(null); // link shown in the Share window
+  // Admin > Settings > Tax & fee settings for payment links: where a new link's checkboxes start
+  const [linkCharges, setLinkCharges] = useState<Charges>(DEFAULT_CHARGES.paymentLink);
+  const freshForm = useCallback(
+    () => ({ ...emptyForm, applyGst: linkCharges.gst, applyCardFee: linkCharges.cardFee }),
+    [linkCharges],
+  );
 
   const load = useCallback(async () => {
     try {
@@ -92,6 +77,12 @@ export default function AdminPaymentLinksPage() {
 
   useEffect(() => {
     load();
+    getPaymentCharges()
+      .then((c) => {
+        setLinkCharges(c.paymentLink);
+        setForm((f) => ({ ...f, applyGst: c.paymentLink.gst, applyCardFee: c.paymentLink.cardFee }));
+      })
+      .catch(() => setLinkCharges(DEFAULT_CHARGES.paymentLink));
   }, [load]);
 
   const set = (key: keyof typeof emptyForm, value: string | boolean) =>
@@ -115,9 +106,11 @@ export default function AdminPaymentLinksPage() {
         customerName: form.customerName.trim(),
         customerEmail: form.customerEmail.trim(),
         reusable: form.reusable,
+        applyGst: form.applyGst,
+        applyCardFee: form.applyCardFee,
       });
       setCreated(link);
-      setForm(emptyForm);
+      setForm(freshForm());
       toast.success("Payment link created");
       load();
     } catch (error: any) {
@@ -179,6 +172,14 @@ export default function AdminPaymentLinksPage() {
                   required
                 />
               </FormField>
+              {Number(form.amount) >= 1 && (
+                <ChargesPreview
+                  amount={Number(form.amount)}
+                  charges={{ gst: form.applyGst, cardFee: form.applyCardFee }}
+                  currency={form.currency}
+                  choiceNote="They choose on the pay page."
+                />
+              )}
             </div>
             <FormField label="Currency">
               <select
@@ -229,6 +230,17 @@ export default function AdminPaymentLinksPage() {
             />
           </FormField>
 
+          <div className="flex flex-wrap gap-x-6 gap-y-2 mb-3 text-sm text-sand/60 font-body">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" checked={form.applyGst} onChange={(e) => set("applyGst", e.target.checked)} />
+              Add GST 5%
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" checked={form.applyCardFee} onChange={(e) => set("applyCardFee", e.target.checked)} />
+              Add card fee 2% (credit cards)
+            </label>
+          </div>
+
           <label className="flex items-start gap-2 mb-5 cursor-pointer">
             <input
               type="checkbox"
@@ -250,28 +262,19 @@ export default function AdminPaymentLinksPage() {
         <div className="bg-sand/[0.04] border border-sand/10 rounded-xl p-6">
           <h2 className="font-display text-lg font-bold text-sand mb-4">Share</h2>
           {created ? (
-            <div className="flex flex-col sm:flex-row gap-6 items-start">
-              <QrBlock link={created} />
-              <div className="min-w-0 flex-1">
-                <div className="text-sand font-body font-semibold">{created.title}</div>
-                <div className="text-signal font-body text-xl mb-3">{money(created)}</div>
-                <input
-                  readOnly
-                  value={created.url}
-                  onFocus={(e) => e.currentTarget.select()}
-                  className={`${inputClass} mb-3 text-xs`}
-                />
-                <button
-                  type="button"
-                  onClick={() => copyText(created.url, "Link copied")}
-                  className="bg-sand/10 text-sand font-body text-sm px-4 py-2 rounded-lg hover:bg-sand/15"
-                >
-                  Copy link
-                </button>
-                <p className="text-sand/40 text-xs font-body mt-3">
-                  {created.reusable ? "Reusable link." : "One-time link: it stops working after the first payment."}
-                </p>
-              </div>
+            <div>
+              <SharePayLink
+                url={created.url}
+                title={created.title}
+                amountText={money(created)}
+                cardFee={created.applyCardFee !== false}
+                customerName={created.customerName}
+                customerEmail={created.customerEmail}
+                fileName={`greenpal-payment-${created.title}`}
+              />
+              <p className="text-sand/40 text-xs font-body mt-3">
+                {created.reusable ? "Reusable link." : "One-time link: it stops working after the first payment."}
+              </p>
             </div>
           ) : (
             <p className="text-sand/40 font-body text-sm">
@@ -293,10 +296,10 @@ export default function AdminPaymentLinksPage() {
             <thead>
               <tr className="text-left text-sand/40 border-b border-sand/10">
                 <th className="p-4 font-normal">Title</th>
-                <th className="p-4 font-normal">Amount</th>
+                <th className="p-4 font-normal">Customer pays</th>
                 <th className="p-4 font-normal">Customer</th>
                 <th className="p-4 font-normal">Status</th>
-                <th className="p-4 font-normal">Created</th>
+                <th className="p-4 font-normal">Created by</th>
                 <th className="p-4 font-normal">Actions</th>
               </tr>
             </thead>
@@ -307,7 +310,16 @@ export default function AdminPaymentLinksPage() {
                     {l.title}
                     {l.note && <div className="text-sand/40 text-xs">{l.note}</div>}
                   </td>
-                  <td className="p-4 text-sand/70 whitespace-nowrap">{money(l)}</td>
+                  <td className="p-4 text-sand/70 whitespace-nowrap">
+                    {money(l)}
+                    {(l.processingFee || 0) > 0 && (
+                      <div className="text-sand/40 text-xs">
+                        {fmt(l.amount, l.currency)}
+                        {l.applyGst !== false ? " + GST" : " (no GST)"}
+                        {l.applyCardFee !== false ? " (+ 2% fee on credit)" : " (no card fee)"}
+                      </div>
+                    )}
+                  </td>
                   <td className="p-4 text-sand/70">
                     {l.customerName || l.customerEmail ? (
                       <>
@@ -330,8 +342,14 @@ export default function AdminPaymentLinksPage() {
                       </div>
                     )}
                   </td>
-                  <td className="p-4 text-sand/50 text-xs whitespace-nowrap">
-                    {new Date(l.createdAt).toLocaleString()}
+                  <td className="p-4 text-xs whitespace-nowrap">
+                    <div className="text-sand/80">
+                      {l.createdBy?.name || l.createdBy?.email || "—"}
+                    </div>
+                    {l.createdBy?.name && l.createdBy?.email && (
+                      <div className="text-sand/40">{l.createdBy.email}</div>
+                    )}
+                    <div className="text-sand/50 mt-1">{new Date(l.createdAt).toLocaleString()}</div>
                   </td>
                   <td className="p-4">
                     <div className="flex flex-wrap gap-3 items-center">
@@ -344,10 +362,10 @@ export default function AdminPaymentLinksPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => setOpenQrId(openQrId === l._id ? null : l._id)}
+                        onClick={() => setSharing(l)}
                         className="text-signal text-xs hover:underline"
                       >
-                        {openQrId === l._id ? "Hide QR" : "QR"}
+                        Share / QR
                       </button>
                       {l.status === "active" && (
                         <button
@@ -359,11 +377,6 @@ export default function AdminPaymentLinksPage() {
                         </button>
                       )}
                     </div>
-                    {openQrId === l._id && (
-                      <div className="mt-3">
-                        <QrBlock link={l} />
-                      </div>
-                    )}
                   </td>
                 </tr>
               ))}
@@ -371,6 +384,20 @@ export default function AdminPaymentLinksPage() {
           </table>
         </div>
       )}
+
+      <AdminModal open={!!sharing} onClose={() => setSharing(null)} title="Share the payment link" wide>
+        {sharing && (
+          <SharePayLink
+            url={sharing.url}
+            title={sharing.title}
+            amountText={money(sharing)}
+            cardFee={sharing.applyCardFee !== false}
+            customerName={sharing.customerName}
+            customerEmail={sharing.customerEmail}
+            fileName={`greenpal-payment-${sharing.title}`}
+          />
+        )}
+      </AdminModal>
     </div>
   );
 }

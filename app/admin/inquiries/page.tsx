@@ -13,6 +13,9 @@ import {
   inputClass,
 } from "@/components/admin/ui";
 import { downloadInquiryPdf } from "@/lib/admin/utils/inquiryPdf";
+import { ALL_CHARGES, type Charges } from "@/lib/helpers/cardFee";
+import ChargesPreview from "@/components/admin/ChargesPreview";
+import { getPaymentCharges } from "@/lib/admin/services/paymentSettings";
 
 const statusOptions = ["pending", "meeting_scheduled", "cancelled"];
 
@@ -37,11 +40,19 @@ export default function AdminInquiriesPage() {
   const [priceInput, setPriceInput] = useState("");
   const [generating, setGenerating] = useState(false);
   const [filterStatus, setFilterStatus] = useState("");
+  // Admin > Settings > Tax & fee settings for inquiry links, for the price preview
+  const [inquiryCharges, setInquiryCharges] = useState<Charges>(ALL_CHARGES);
   const { sorted: sortedInquiries, sort, toggle } = useTableSort(inquiries as any[], inquirySort);
 
   useEffect(() => {
     fetchInquiries(filterStatus || undefined);
   }, [fetchInquiries, filterStatus]);
+
+  useEffect(() => {
+    getPaymentCharges()
+      .then((c) => setInquiryCharges(c.inquiry))
+      .catch(() => setInquiryCharges(ALL_CHARGES));
+  }, []);
 
   const handleGenerateLink = async () => {
     if (!linkModal) return;
@@ -231,6 +242,13 @@ export default function AdminInquiriesPage() {
             className={inputClass}
           />
         </FormField>
+        {Number(priceInput) > 0 && (
+          <ChargesPreview
+            amount={Number(priceInput)}
+            charges={inquiryCharges}
+            choiceNote="The email has both links."
+          />
+        )}
         <p className="text-sand/40 text-xs font-body mb-6">
           This will create a Stripe Checkout link and send it to the customer.
           The link expires in 24 hours.

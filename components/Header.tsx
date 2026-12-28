@@ -91,8 +91,6 @@ export default function Header() {
   const userMenuRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
   const router = useRouter();
-  // Cart icon only on the EV shop pages (list + single product)
-  const showCart = pathname === "/ev-products" || pathname.startsWith("/products/");
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
@@ -214,8 +212,7 @@ export default function Header() {
           </Link>
 
           {/* ---------- CART ---------- */}
-          {showCart && (
-            <Link
+          <Link
               href="/cart"
               aria-label={mounted && cartQty > 0 ? `Cart, ${cartQty} items` : "Cart"}
               className="relative w-9 h-9 rounded-full border line-rule bg-[rgb(var(--bg)/0.7)] backdrop-blur-md flex items-center justify-center hover:opacity-80 transition-opacity"
@@ -227,7 +224,6 @@ export default function Header() {
                 </span>
               )}
             </Link>
-          )}
 
           {/* ---------- USER ICON + POPUP ---------- */}
           {!mounted ? (

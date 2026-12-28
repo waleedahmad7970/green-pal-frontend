@@ -20,7 +20,10 @@ interface PlanTierState {
   updateTier: (id: string, data: Partial<PlanTier>) => Promise<void>;
   deleteTier: (id: string) => Promise<void>;
   toggleTier: (id: string) => Promise<void>;
-  generatePaymentLink: (id: string, params?: GenerateLinkParams) => Promise<{ url: string; sessionId: string; price: number }>;
+  generatePaymentLink: (
+    id: string,
+    params?: GenerateLinkParams,
+  ) => Promise<{ url: string; sessionId: string; price: number; debitUrl?: string; total?: number; debitTotal?: number }>;
 }
 
 export const usePlanTierStore = create<PlanTierState>((set, get) => ({

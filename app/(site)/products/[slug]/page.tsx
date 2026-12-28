@@ -247,6 +247,51 @@ export default function ProductDetailPage() {
     router.push("/checkout");
   };
 
+  // Inquiry form: Inquiry products show it on its own; Buy products (not Swag) can open it under the buy buttons
+  const inquiryForm = (
+    <form onSubmit={inquiry.handleSubmit} noValidate className="mt-6 space-y-4">
+      {!isAuthed && (
+        <GuestContactFields
+          formik={inquiry}
+          loginHref={`/login?redirect=${encodeURIComponent(pathname)}`}
+          labelClassName="block font-body text-xs font-bold uppercase tracking-wider text-muted mb-1.5"
+          inputClassName="w-full h-11 bg-surface border line-rule rounded-xl px-4 text-[rgb(var(--fg))] placeholder:text-muted text-sm font-body focus:border-signal outline-none transition-colors"
+        />
+      )}
+      <div>
+        <textarea
+          {...inquiry.getFieldProps("message")}
+          aria-label="Your message"
+          aria-invalid={!!inquiryMessageError}
+          placeholder="Tell us about your requirements (quantity, custom branding, etc.)"
+          rows={4}
+          className={`w-full bg-surface border line-rule rounded-2xl p-4 text-ink dark:text-sand placeholder:text-muted text-sm font-body focus:border-signal outline-none transition-colors ${inquiryMessageError ? "!border-red-500" : ""}`}
+        />
+        {inquiryMessageError && (
+          <p className="mt-1.5 font-body text-xs text-red-500">{inquiryMessageError}</p>
+        )}
+      </div>
+      <div className="flex gap-3">
+        <button
+          type="button"
+          onClick={() => setShowInquiryForm(false)}
+          disabled={inquiry.isSubmitting}
+          className="flex-1 h-12 rounded-full border line-rule text-muted font-display font-bold hover:bg-muted/10 transition-colors disabled:opacity-50"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          disabled={inquiry.isSubmitting}
+          className="flex-1 h-12 rounded-full bg-[#02d683] text-ink font-display font-bold hover:scale-[1.02] transition-transform disabled:opacity-50 disabled:cursor-not-allowed shadow-md"
+        >
+          {inquiry.isSubmitting ? "Sending..." : "Submit Inquiry"}
+        </button>
+      </div>
+    </form>
+  );
+  const canAlsoInquire = !isSwag(product);
+
   return (
     <main className="min-h-screen bg-surface transition-colors duration-300 pt-28 md:pt-36 pb-24">
       <div className="container-edit max-w-7xl mx-auto">
@@ -457,12 +502,26 @@ export default function ProductDetailPage() {
                 >
                   Buy now · {cad(lineTotal)}
                 </button>
-                <Link
-                  href="/contact"
-                  className="mt-3 h-12 inline-flex items-center justify-center gap-2 rounded-full border line-rule bg-card font-display font-bold text-sm md:text-base text-[rgb(var(--fg))] hover:border-[#02d683] transition-colors"
-                >
-                  <MessageSquare className="h-4 w-4" /> Questions? Talk to Sales
-                </Link>
+                {canAlsoInquire ? (
+                  showInquiryForm ? (
+                    inquiryForm
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setShowInquiryForm(true)}
+                      className="mt-3 h-12 inline-flex items-center justify-center gap-2 rounded-full border line-rule bg-card font-display font-bold text-sm md:text-base text-[rgb(var(--fg))] hover:border-[#02d683] transition-colors"
+                    >
+                      <MessageSquare className="h-4 w-4" /> Inquire for order
+                    </button>
+                  )
+                ) : (
+                  <Link
+                    href="/contact"
+                    className="mt-3 h-12 inline-flex items-center justify-center gap-2 rounded-full border line-rule bg-card font-display font-bold text-sm md:text-base text-[rgb(var(--fg))] hover:border-[#02d683] transition-colors"
+                  >
+                    <MessageSquare className="h-4 w-4" /> Questions? Talk to Sales
+                  </Link>
+                )}
 
                 {/* Trust notes */}
                 <ul className="mt-5 grid grid-cols-2 sm:grid-cols-3 gap-3 font-body text-xs text-muted">
@@ -495,46 +554,7 @@ export default function ProductDetailPage() {
                 </Link>
               </div>
             ) : (
-              <form onSubmit={inquiry.handleSubmit} noValidate className="mt-6 space-y-4">
-                {!isAuthed && (
-                  <GuestContactFields
-                    formik={inquiry}
-                    loginHref={`/login?redirect=${encodeURIComponent(pathname)}`}
-                    labelClassName="block font-body text-xs font-bold uppercase tracking-wider text-muted mb-1.5"
-                    inputClassName="w-full h-11 bg-surface border line-rule rounded-xl px-4 text-[rgb(var(--fg))] placeholder:text-muted text-sm font-body focus:border-signal outline-none transition-colors"
-                  />
-                )}
-                <div>
-                  <textarea
-                    {...inquiry.getFieldProps("message")}
-                    aria-label="Your message"
-                    aria-invalid={!!inquiryMessageError}
-                    placeholder="Tell us about your requirements (quantity, custom branding, etc.)"
-                    rows={4}
-                    className={`w-full bg-surface border line-rule rounded-2xl p-4 text-ink dark:text-sand placeholder:text-muted text-sm font-body focus:border-signal outline-none transition-colors ${inquiryMessageError ? "!border-red-500" : ""}`}
-                  />
-                  {inquiryMessageError && (
-                    <p className="mt-1.5 font-body text-xs text-red-500">{inquiryMessageError}</p>
-                  )}
-                </div>
-                <div className="flex gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setShowInquiryForm(false)}
-                    disabled={inquiry.isSubmitting}
-                    className="flex-1 h-12 rounded-full border line-rule text-muted font-display font-bold hover:bg-muted/10 transition-colors disabled:opacity-50"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={inquiry.isSubmitting}
-                    className="flex-1 h-12 rounded-full bg-[#02d683] text-ink font-display font-bold hover:scale-[1.02] transition-transform disabled:opacity-50 disabled:cursor-not-allowed shadow-md"
-                  >
-                    {inquiry.isSubmitting ? "Sending..." : "Submit Inquiry"}
-                  </button>
-                </div>
-              </form>
+              inquiryForm
             )}
 
             {/* Wholesale Shipping & Logistics box: hidden for now

@@ -7,6 +7,8 @@ import apiClient from "@/lib/apiClient";
 import { Plan } from "@/lib/admin/types";
 import { listPlans } from "@/lib/site/services/plans";
 import { useRouter } from "next/navigation";
+import { ALL_CHARGES, cardChargesFor, type Charges } from "@/lib/helpers/cardFee";
+import { fetchPaymentCharges } from "@/lib/site/services/paymentSettings";
 
 export default function InvestmentPlansPage() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -20,6 +22,11 @@ export default function InvestmentPlansPage() {
 
   // Track which plan is currently generating a checkout session
   const [loadingPlanId, setLoadingPlanId] = useState<string | null>(null);
+  // Admin > Tax & fee settings for plans: card fee off = one Buy button for every card
+  const [charges, setCharges] = useState<Charges>(ALL_CHARGES);
+  useEffect(() => {
+    fetchPaymentCharges().then((c) => setCharges(c.plan));
+  }, []);
 
   // Fetch real plans using your plan service on mount
   useEffect(() => {
@@ -90,12 +97,14 @@ export default function InvestmentPlansPage() {
     ScrollTrigger.refresh();
   }, [filteredPlans]);
 
-  const handleBuy = async ({ planId }: { planId: string }) => {
+  // cardType: debit card (no fee) or credit card (+ 2% card processing fee); Stripe only takes that type
+  const handleBuy = async ({ planId, cardType }: { planId: string; cardType: "credit" | "debit" }) => {
     try {
       setLoadingPlanId(planId);
       const response: any = await apiClient.post("/payments/checkout", {
         planId: planId,
         quantity: 1,
+        cardType,
       });
 
       const redirectUrl = response.data?.data?.url || response?.url;
@@ -291,47 +300,44 @@ export default function InvestmentPlansPage() {
                       </div>
                     </div>
 
-                    <button
-                      onClick={() => handleBuy({ planId })}
-                      disabled={isCheckingOut}
-                      className="w-full relative overflow-hidden py-4 rounded-full bg-[#02d683] text-ink font-display font-bold text-sm tracking-wide transition-all duration-300 active:scale-95 cursor-pointer flex items-center justify-center gap-2 group/btn shadow-md hover:bg-[#02bc73] disabled:opacity-75 disabled:pointer-events-none"
-                    >
-                      {isCheckingOut ? (
-                        <div className="flex items-center gap-2">
-                          <svg
-                            className="animate-spin h-4 w-4 text-ink"
-                            xmlns="http://www.w3.org/2000/svg"
-                            fill="none"
-                            viewBox="0 0 24 24"
+                    {/* Debit card: no fee. Credit card: + 2% card processing fee. Stripe only takes the chosen type. */}
+                    {isCheckingOut ? (
+                      <div className="w-full py-4 rounded-full bg-[#02d683] text-ink font-display font-bold text-sm flex items-center justify-center gap-2 opacity-75">
+                        <svg className="animate-spin h-4 w-4 text-ink" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <span>Generating Checkout...</span>
+                      </div>
+                    ) : (
+                      <div className={`grid gap-2 ${charges.cardFee ? "grid-cols-2" : "grid-cols-1"}`}>
+                        {(charges.cardFee ? (["debit", "credit"] as const) : (["debit"] as const)).map((cardType) => (
+                          <button
+                            key={cardType}
+                            onClick={() => handleBuy({ planId, cardType })}
+                            disabled={loadingPlanId !== null}
+                            className={`py-3 rounded-full font-display font-bold text-xs tracking-wide transition-all duration-300 active:scale-95 cursor-pointer shadow-md disabled:opacity-75 disabled:pointer-events-none ${
+                              cardType === "debit" ? "bg-[#02d683] text-ink hover:bg-[#02bc73]" : "bg-ink text-sand hover:opacity-90 dark:bg-sand dark:text-ink"
+                            }`}
                           >
-                            <circle
-                              className="opacity-25"
-                              cx="12"
-                              cy="12"
-                              r="10"
-                              stroke="currentColor"
-                              strokeWidth="4"
-                            ></circle>
-                            <path
-                              className="opacity-75"
-                              fill="currentColor"
-                              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                            ></path>
-                          </svg>
-                          <span>Generating Checkout...</span>
-                        </div>
-                      ) : (
-                        <>
-                          <span>Buy Business Plan</span>
-                          <span className="transition-transform duration-300 group-hover/btn:translate-x-1">
-                            →
-                          </span>
-                        </>
-                      )}
-                    </button>
+                            <span className="block">
+                              {!charges.cardFee ? "Buy now" : cardType === "debit" ? "Buy · Debit card" : "Buy · Credit card"}
+                            </span>
+                            <span className="block font-body font-normal text-[10px] opacity-80">
+                              ${cardChargesFor(planPrice, cardType, charges).total.toFixed(2)}
+                              {charges.gst ? " incl. GST" : ""}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
 
                     <p className="text-[10px] text-center text-muted font-body mt-3">
                       Digital business plan only. Machines sold separately.
+                      <br />
+                      {charges.gst && charges.cardFee && "5% GST is added at checkout, plus a 2% card processing fee on credit cards."}
+                      {charges.gst && !charges.cardFee && "5% GST is added at checkout."}
+                      {!charges.gst && charges.cardFee && "A 2% card processing fee is added on credit cards."}
                     </p>
                   </div>
                 </div>

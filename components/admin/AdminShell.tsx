@@ -42,10 +42,12 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
     };
   }, [pathname]);
 
-  // Dashboard is for every admin; the rest are the sections this account may use
+  // Dashboard is for every admin; the rest are the sections this account may use.
+  // Settings (Tax & fee settings) is for Super Admins only.
   const navItems = [
     { label: "Dashboard", href: "/admin" },
     ...GRANTABLE.filter((s) => can(user, s.key)).map((s) => ({ label: s.label, href: s.href })),
+    ...(isSuperAdmin(user) ? [{ label: "Settings", href: "/admin/settings" }] : []),
   ];
 
   // Phones and tablets: the sidebar is a slide-out menu
@@ -68,7 +70,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const current = navItems.find((item) => item.href === pathname)?.label;
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-ink text-sand">
+    <div className="admin-root min-h-screen flex flex-col lg:flex-row bg-ink text-sand">
       <header className="lg:hidden sticky top-0 z-30 h-14 flex items-center gap-3 px-4 border-b border-sand/10 bg-ink">
         <button
           type="button"

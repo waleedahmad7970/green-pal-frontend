@@ -74,7 +74,8 @@ export interface GenerateLinkParams {
 export async function generatePlanTierPaymentLink(
   id: string,
   params?: GenerateLinkParams
-): Promise<{ url: string; sessionId: string; price: number }> {
+): Promise<{ url: string; sessionId: string; price: number; debitUrl?: string; total?: number; debitTotal?: number }> {
+  // url: pay by credit card (+ 2% card processing fee); debitUrl: pay by debit card (no fee)
   const response = await apiClient.post(`/plan-tiers/${id}/payment-link`, params || {});
   const body = response?.data || response;
   return body?.data || body;

@@ -10,7 +10,10 @@ export interface Inquiry {
   status: 'pending' | 'meeting_scheduled' | 'link_sent' | 'completed' | 'cancelled';
   customPrice?: number;
   stripeSessionId?: string;
-  checkoutUrl?: string;
+  checkoutUrl?: string; // pay by credit card (+ 2% card processing fee)
+  debitCheckoutUrl?: string; // pay by debit card (no fee); missing on older links; same as checkoutUrl when the card fee is off
+  applyGst?: boolean; // false: the link was sent without GST (Admin > Tax & fee settings)
+  applyCardFee?: boolean; // false: one link for every card, no fee
   createdAt: string;
 }
 

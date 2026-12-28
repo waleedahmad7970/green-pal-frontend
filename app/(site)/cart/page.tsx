@@ -307,8 +307,8 @@ export default function CartPage() {
                   <Truck className="w-[18px] h-[18px]" aria-hidden="true" />
                 </span>
                 <div className="font-body leading-tight">
-                  <p className="text-sm font-semibold">Same-day delivery</p>
-                  <p className="text-xs text-muted mt-0.5">Shipped via Canada Post, within Canada</p>
+                  <p className="text-sm font-semibold">Same day shipping</p>
+                  <p className="text-xs text-muted mt-0.5">Shipping time up to 7 days across Canada</p>
                 </div>
               </div>
               <div className="flex justify-between items-baseline border-t line-rule mt-5 pt-5">
@@ -331,8 +331,9 @@ export default function CartPage() {
                     : "Sign in to check out"}
               </button>
               <p className="font-body text-xs text-muted mt-3 text-center">
-                Secure card payment through Stripe. You will enter your delivery
-                address on the checkout page.
+                Secure card payment through Stripe. Delivery and GST are added
+                at checkout (plus a 2% card processing fee on credit cards; no
+                fee on debit cards), where you also enter your delivery address.
               </p>
               <Link
                 href="/products"

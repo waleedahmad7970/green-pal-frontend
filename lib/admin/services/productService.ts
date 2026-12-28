@@ -47,6 +47,8 @@ export interface Product {
         description: string;
     };
     slots: number;
+    /** Stations in one unit of this product, for the delivery fee ($50 per station). Default 1. */
+    stationsCount?: number;
     // pricing: { qty: string; price: number }[];
 }
 
