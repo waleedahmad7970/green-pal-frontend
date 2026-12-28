@@ -11,6 +11,7 @@ import { MAX_QTY, cartTotal, lineKey, useCartStore } from "@/lib/site/useCartSto
 import toast from "react-hot-toast";
 import { CalendarCheck, Check, ChevronRight, Lock, MessageSquare, Minus, Plus, Tag, Wrench } from "lucide-react";
 import { useFormik } from "formik";
+import CertificationBadge from "@/components/products/CertificationBadge";
 import GuestContactFields, { emptyGuest, guestPayload, inquirySchema, InquiryValues } from "@/components/GuestContactFields";
 
 type Row = { label: string; value: string | number };
@@ -167,6 +168,7 @@ export default function ProductDetailPage() {
   const keySpecs = rows
     .filter((r) => String(r.value).length <= 24 && !["--", "N/A", "—"].includes(String(r.value)))
     .filter((r) => !(colors.length > 0 && r.label === "Color")) // shown as colour buttons instead
+    .filter((r) => r.label !== "Certification") // shown in its own box below
     .slice(0, 4);
   const listHref = isEv ? "/ev-products" : "/products";
 
@@ -359,6 +361,9 @@ export default function ProductDetailPage() {
                 {product.functionalCharacteristics && <p>{product.functionalCharacteristics}</p>}
               </div>
             )}
+
+            {/* Certifications, under the description, whatever their length */}
+            {product.certification?.trim() && <CertificationBadge value={product.certification} />}
 
             {/* Key specs */}
             {keySpecs.length > 0 && (
