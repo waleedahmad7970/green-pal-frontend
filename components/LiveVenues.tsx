@@ -39,7 +39,7 @@ export default function LiveVenues() {
           Live now
         </span>
         <h2 className="font-display font-bold text-2xl md:text-3xl tracking-tight mb-8">
-          100+ stations powering real venues
+          700+ stations powering real venues
         </h2>
 
         <div className="flex flex-wrap justify-center gap-3 md:gap-4">
