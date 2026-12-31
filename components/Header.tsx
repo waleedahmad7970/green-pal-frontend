@@ -63,7 +63,13 @@ const UserIcon = () => (
 );
 
 const CartIcon = () => (
-  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+  <svg
+    className="w-5 h-5"
+    fill="none"
+    viewBox="0 0 24 24"
+    stroke="currentColor"
+    strokeWidth={1.8}
+  >
     <path
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -74,7 +80,12 @@ const CartIcon = () => (
 
 /** Charging bolt icon for the "EV Charging" tag */
 const ChargeIcon = ({ className = "w-3.5 h-3.5" }: { className?: string }) => (
-  <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+  <svg
+    className={className}
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    aria-hidden
+  >
     <path d="M13.5 2 4 13.5h6.5L9.5 22 20 10h-6.6l.1-8z" />
   </svg>
 );
@@ -154,11 +165,13 @@ export default function Header() {
     <header
       className={`fixed top-0 left-0 right-0 z-[1000] transition-colors duration-500 ${
         scrolled || pathname !== "/"
-          ? "bg-[rgb(var(--bg))] xl:bg-[rgb(var(--bg)/0.9)] xl:backdrop-blur-md shadow-[0_1px_0_rgb(var(--fg)/0.08)]"
+          ? "bg-[rgb(var(--bg)/0.72)] backdrop-blur-xl backdrop-saturate-150"
           : "bg-transparent"
       }`}
     >
-      {pathname === "/" && showChristmas() && <ChristmasTopBar hidden={scrolled} />}
+      {pathname === "/" && showChristmas() && (
+        <ChristmasTopBar hidden={scrolled} />
+      )}
       <div className="container-edit flex items-center justify-between h-20">
         {/* --- LOGO SWAP IS HERE --- */}
         <Link
@@ -189,15 +202,17 @@ export default function Header() {
                 {l.label}
               </Link>
             ) : (
-            <Link
-              key={l.href}
-              href={l.href}
-              className={`font-body text-[13px] xl:text-sm whitespace-nowrap transition-colors duration-300 ${
-                pathname === l.href ? "accent" : "text-muted hover:text-current"
-              }`}
-            >
-              {l.label}
-            </Link>
+              <Link
+                key={l.href}
+                href={l.href}
+                className={`font-body text-[13px] xl:text-sm whitespace-nowrap transition-colors duration-300 ${
+                  pathname === l.href
+                    ? "accent"
+                    : "text-muted hover:text-current"
+                }`}
+              >
+                {l.label}
+              </Link>
             ),
           )}
         </nav>
@@ -213,17 +228,19 @@ export default function Header() {
 
           {/* ---------- CART ---------- */}
           <Link
-              href="/cart"
-              aria-label={mounted && cartQty > 0 ? `Cart, ${cartQty} items` : "Cart"}
-              className="relative w-9 h-9 rounded-full border line-rule bg-[rgb(var(--bg)/0.7)] backdrop-blur-md flex items-center justify-center hover:opacity-80 transition-opacity"
-            >
-              <CartIcon />
-              {mounted && cartQty > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#02d683] text-ink text-[10px] font-bold flex items-center justify-center">
-                  {cartQty > 99 ? "99+" : cartQty}
-                </span>
-              )}
-            </Link>
+            href="/cart"
+            aria-label={
+              mounted && cartQty > 0 ? `Cart, ${cartQty} items` : "Cart"
+            }
+            className="relative w-9 h-9 rounded-full border line-rule bg-[rgb(var(--bg)/0.7)] backdrop-blur-md flex items-center justify-center hover:opacity-80 transition-opacity"
+          >
+            <CartIcon />
+            {mounted && cartQty > 0 && (
+              <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#02d683] text-ink text-[10px] font-bold flex items-center justify-center">
+                {cartQty > 99 ? "99+" : cartQty}
+              </span>
+            )}
+          </Link>
 
           {/* ---------- USER ICON + POPUP ---------- */}
           {!mounted ? (
