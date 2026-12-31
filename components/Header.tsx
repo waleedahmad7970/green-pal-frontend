@@ -15,7 +15,7 @@ import { lightLogo, logo, whiteLogo } from "@/public/icons";
 import { useAdminAuth } from "@/lib/admin/auth";
 import { useCartStore } from "@/lib/site/useCartStore";
 import { clearCartLocalOnly } from "@/lib/site/cartSync";
-import { SHOW_CHRISTMAS, SHOW_FRANCHISE } from "@/lib/site/features";
+import { SHOW_FRANCHISE, showChristmas } from "@/lib/site/features";
 import ChristmasTopBar from "./christmas/ChristmasTopBar";
 
 const sectionLinks = [
@@ -154,11 +154,11 @@ export default function Header() {
     <header
       className={`fixed top-0 left-0 right-0 z-[1000] transition-colors duration-500 ${
         scrolled || pathname !== "/"
-          ? "bg-surface/95 md:bg-surface/85 md:backdrop-blur-md"
+          ? "bg-[rgb(var(--bg))] xl:bg-[rgb(var(--bg)/0.9)] xl:backdrop-blur-md shadow-[0_1px_0_rgb(var(--fg)/0.08)]"
           : "bg-transparent"
       }`}
     >
-      {SHOW_CHRISTMAS && pathname === "/" && <ChristmasTopBar hidden={scrolled} />}
+      {pathname === "/" && showChristmas() && <ChristmasTopBar hidden={scrolled} />}
       <div className="container-edit flex items-center justify-between h-20">
         {/* --- LOGO SWAP IS HERE --- */}
         <Link
@@ -176,7 +176,7 @@ export default function Header() {
         </Link>
         {/* ------------------------- */}
 
-        <nav className="hidden lg:flex items-center gap-2 xl:gap-6 2xl:gap-8">
+        <nav className="hidden xl:flex items-center gap-6 2xl:gap-8">
           {visibleLinks.map((l) =>
             "highlight" in l && l.highlight ? (
               <Link
@@ -206,7 +206,7 @@ export default function Header() {
           {/* Talk to Sales Button - Desktop */}
           <Link
             href="/contact"
-            className="hidden lg:flex items-center justify-center px-4 xl:px-5 py-2 text-sm font-medium whitespace-nowrap rounded-full bg-black text-white dark:bg-white dark:text-black hover:opacity-80 transition-opacity duration-300"
+            className="hidden xl:flex items-center justify-center px-4 xl:px-5 py-2 text-sm font-medium whitespace-nowrap rounded-full bg-black text-white dark:bg-white dark:text-black hover:opacity-80 transition-opacity duration-300"
           >
             Talk to Sales
           </Link>
@@ -310,7 +310,7 @@ export default function Header() {
           </button>
 
           <button
-            className="lg:hidden flex flex-col gap-1.5 w-8"
+            className="xl:hidden flex flex-col gap-1.5 w-8"
             aria-label="Open menu"
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen(!menuOpen)}
@@ -336,7 +336,7 @@ export default function Header() {
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-            className="lg:hidden overflow-hidden bg-surface border-t line-rule"
+            className="xl:hidden overflow-hidden bg-surface border-t line-rule"
           >
             <nav className="container-edit flex flex-col py-6 gap-5">
               {visibleLinks.map((l) =>

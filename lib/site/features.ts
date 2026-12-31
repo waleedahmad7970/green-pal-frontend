@@ -8,5 +8,8 @@ export const SHOW_CHATBOT =
   process.env.NODE_ENV === "development" ||
   (process.env.NEXT_PUBLIC_API_URL || "").startsWith("https://dev-api.");
 
-/** Christmas look on the home page: top bar, hero greeting and falling snow. Set to false after the holidays. */
-export const SHOW_CHRISTMAS = true;
+/** When the Christmas offer (Pulse 8 Duo) ends: midnight at the end of December 31, 2026, Alberta time */
+export const CHRISTMAS_ENDS = new Date("2027-01-01T00:00:00-07:00");
+
+/** Christmas look on the home page (top bar, hero, offer banner, snow). Turns itself off when the offer ends. */
+export const showChristmas = () => Date.now() < CHRISTMAS_ENDS.getTime();

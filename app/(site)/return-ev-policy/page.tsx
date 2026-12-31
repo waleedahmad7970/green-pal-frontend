@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ReturnPolicySection } from "@/components/ReturnPolicySection";
 import { PolicyPage, PolicySection, PolicySub, PolicyList, PolicyEmail } from "@/components/PolicyPage";
 
 export const metadata: Metadata = {
@@ -7,25 +8,10 @@ export const metadata: Metadata = {
   alternates: { canonical: "https://thegreenpal.ca/return-ev-policy" },
 };
 
-const POST_WARRANTY_FEES = [
-  { model: "Classic/Smart", fee: "$200" },
-  { model: "Mini (Original/Connect)", fee: "$200" },
-  { model: "Duo", fee: "$400" },
-  { model: "Ultimate 48A", fee: "$300" },
-  { model: "Ultimate 80A", fee: "J1772 $350/ NACS $400" },
-];
-
 export default function ReturnEvPolicyPage() {
   return (
-    <PolicyPage title="Return EV Policy" updated="December 15, 2026">
-      <PolicySection title="30-Day Product Return Policy">
-        <p>
-          Greenpal will accept returns within 30 days from purchase in the original box only. In order to return the
-          product, email <PolicyEmail />. Greenpal does not accept returns of units that have been opened, installed,
-          or used.
-        </p>
-        <p>The Return policy only applies to Level 2 EVSE.</p>
-      </PolicySection>
+    <PolicyPage title="Return EV Policy" updated="December 31, 2026">
+      <ReturnPolicySection />
 
       <PolicySection title="Warranty and Product Replacement Policy">
         <PolicySub title="Firmware and OCPP Status of Replacement Chargers" />
@@ -88,17 +74,16 @@ export default function ReturnEvPolicyPage() {
           customer.
         </p>
         <p>
-          Upon discovering any defective EVSE, please contact our Technical Support Department for further
-          instructions on how to replace the defective unit or email <PolicyEmail />.
+          Upon discovering any defective EVSE, please email <PolicyEmail /> for instructions on how to replace the
+          defective unit.
         </p>
 
         <PolicySub title="Claim Warranty Service" />
         <p className="font-semibold text-ink [html[data-theme=dark]_&]:text-sand">To Obtain Warranty Service</p>
         <p>
-          Click on the Technical Support link on the bottom menu or email <PolicyEmail />. Fill out and submit the
-          Technical Support form.
+          Email <PolicyEmail />.
         </p>
-        <p>Ensure the following information is on the ticket before submitting:</p>
+        <p>Ensure the following information is in your email before sending:</p>
         <PolicyList
           items={[
             "Email Address",
@@ -168,19 +153,8 @@ export default function ReturnEvPolicyPage() {
       <PolicySection title="Greenpal Post Warranty Service">
         <p>
           Greenpal offers customers Post Warranty Service. If the charger malfunctions after the Warranty has expired
-          or is invalid, Greenpal will provide maintenance and repair for the following fees:
+          or is invalid, Greenpal will provide maintenance and repair for a fee.
         </p>
-        <div className="rounded-2xl border line-rule bg-card overflow-hidden">
-          {POST_WARRANTY_FEES.map((row, i) => (
-            <div
-              key={row.model}
-              className={`flex items-center justify-between gap-4 px-5 py-3.5 ${i > 0 ? "border-t line-rule" : ""}`}
-            >
-              <span className="font-semibold text-ink [html[data-theme=dark]_&]:text-sand">{row.model}</span>
-              <span className="text-right">{row.fee}</span>
-            </div>
-          ))}
-        </div>
         <p>
           These Fees do not include shipping &amp; customs expenses. The customer is responsible for shipping and
           customs including all fees and documents. A pre-paid shipping label for the return of the unit must be
@@ -199,8 +173,8 @@ export default function ReturnEvPolicyPage() {
           will have free shipping and has our standard 3-year warranty vs the 1-year Warranty for the repaired unit.
         </p>
         <p>
-          Fill out the Technical Support form. A dedicated Greenpal technical support agent will determine your
-          options and guide you through the process.
+          Email <PolicyEmail />. A dedicated Greenpal technical support agent will determine your options and guide
+          you through the process.
         </p>
       </PolicySection>
     </PolicyPage>

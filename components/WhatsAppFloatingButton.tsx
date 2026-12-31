@@ -8,6 +8,8 @@ export const WhatsAppFloatingButton: React.FC = () => {
   const pathname = usePathname();
   // the admin panel has its own tools; the chat button would cover the tables there
   if (pathname?.startsWith("/admin")) return null;
+  // On phones they would cover the payment notes and buttons of the cart, checkout and pay pages
+  const moneyPage = /^\/(cart|checkout|pay)(\/|$)/.test(pathname || "");
 
   const whatsappMessage = encodeURIComponent(
     "Hello, I am looking to get more details about using or setting up a Greenpal station. Could you please guide me on how to get started?",
@@ -15,7 +17,7 @@ export const WhatsAppFloatingButton: React.FC = () => {
 
   return (
     // sits just above the chat assistant's button (same size), or in its place when the chat is hidden
-    <div className={`fixed right-4 z-50 sm:right-6 ${SHOW_CHATBOT ? "bottom-[6.5rem]" : "bottom-6"}`}>
+    <div className={`fixed right-4 z-50 sm:right-6 ${SHOW_CHATBOT ? "bottom-[6.5rem]" : "bottom-6"} ${moneyPage ? "max-sm:hidden" : ""}`}>
       <a
         href={`https://wa.me/+17807195725?text=${whatsappMessage}`}
         target="_blank"

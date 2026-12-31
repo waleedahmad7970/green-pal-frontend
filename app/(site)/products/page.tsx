@@ -2,13 +2,25 @@
 
 import { useEffect, useRef, useState, useMemo } from "react";
 import Link from "next/link";
+import toast from "react-hot-toast";
+import { ShoppingCart } from "lucide-react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import apiClient from "@/lib/apiClient";
 import { normalize } from "@/lib/admin/services/utils";
-import { fetchProducts } from "@/lib/site/services/productService";
+import {
+  canBuyProduct,
+  colorChoicesOf,
+  defaultColorOf,
+  discountOf,
+  fetchProducts,
+  installOfferOf,
+  type Product as StoreProduct,
+} from "@/lib/site/services/productService";
+import { useCartStore } from "@/lib/site/useCartStore";
 
-interface Product {
+interface Product
+  extends Pick<StoreProduct, "price" | "purchaseType" | "installation" | "compareAtPrice" | "colors"> {
   _id: string;
   model: string;
   productName: string;
@@ -21,6 +33,9 @@ interface Product {
 
 /** Swag (caps, pens, shirts...): category "Swag" in Admin. Shown by name, without charger details. */
 const isSwag = (p: Product) => String(p.category || "").trim().toLowerCase() === "swag";
+
+const money = (n: number) =>
+  `$${n.toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 export default function ProductsPage() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -35,6 +50,35 @@ export default function ProductsPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [activeCategory, setActiveCategory] = useState("All");
   const [visibleCount, setVisibleCount] = useState(8);
+
+  // Cart: the cart is saved in the browser, so counts are shown only after the page has loaded there
+  const addToCart = useCartStore((s) => s.addItem);
+  const cartItems = useCartStore((s) => s.items);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const inCart = (p: Product) =>
+    mounted ? cartItems.filter((i) => i.productId === p._id).reduce((s, i) => s + i.quantity, 0) : 0;
+
+  // Same rules as the EV products page: added in the default colour (Black when offered);
+  // the customer can change the colour in the cart
+  const quickAdd = (p: Product) => {
+    const colors = colorChoicesOf(p);
+    const color = defaultColorOf(p);
+    const offer = installOfferOf(p);
+    addToCart({
+      productId: p._id,
+      model: p.model,
+      name: p.productName,
+      image: p.image,
+      price: Number(p.price) || 0,
+      installation: offer,
+      withInstallation: !!offer?.required,
+      color,
+      colors,
+    });
+    const name = isSwag(p) ? p.productName || p.model : p.model;
+    toast.success(`${name}${colors.length > 1 ? ` (${color})` : ""} added to cart`);
+  };
 
   // Fetch real products from your backend on mount
   useEffect(() => {
@@ -62,6 +106,14 @@ export default function ProductsPage() {
     const cats = allProducts?.map((p) => p.category).filter(Boolean);
     return ["All", ...Array.from(new Set(cats))];
   }, [allProducts]);
+
+  // Open a category from the link, e.g. /products?category=swag (any letter case)
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get("category")?.trim().toLowerCase();
+    if (!wanted) return;
+    const match = categories.find((c) => String(c).toLowerCase() === wanted);
+    if (match) setActiveCategory(match as string);
+  }, [categories]);
 
   // Filter the products based on search and category
   const filteredProducts = useMemo(() => {
@@ -203,11 +255,18 @@ export default function ProductsPage() {
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 md:gap-8 mb-16"
           >
             {visibleProducts.length > 0 ? (
-              visibleProducts.map((item) => (
+              visibleProducts.map((item) => {
+                const buy = canBuyProduct(item);
+                const off = discountOf(item);
+                const count = inCart(item);
+                return (
+                <div
+                  key={item._id || item.model}
+                  className="hardware-card invisible relative flex flex-col border line-rule bg-card rounded-3xl overflow-hidden transition-all duration-300 group hover:border-[#02d683] hover:-translate-y-1 hover:shadow-xl shadow-black/5"
+                >
                 <Link
                   href={`/products/${encodeURIComponent(item.model.toLowerCase())}`}
-                  key={item._id || item.model}
-                  className="hardware-card invisible flex flex-col border line-rule bg-card rounded-3xl overflow-hidden transition-all duration-300 group hover:border-[#02d683] hover:-translate-y-1 hover:shadow-xl shadow-black/5"
+                  className="flex flex-col flex-grow"
                 >
                   <div className="relative aspect-square w-full bg-surface border-b line-rule  flex items-center justify-center overflow-hidden">
                     <img
@@ -219,6 +278,11 @@ export default function ProductsPage() {
                           "data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'%3E%3Crect width='400' height='400' fill='%23f3f4f6'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-size='24' fill='%239ca3af'%3ENo Image%3C/text%3E%3C/svg%3E";
                       }}
                     />
+                    {off > 0 && (
+                      <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-[#02d683] text-ink font-body text-[11px] font-bold">
+                        -{off}%
+                      </span>
+                    )}
                   </div>
 
                   <div className="flex flex-col flex-grow p-6 md:p-8">
@@ -253,10 +317,20 @@ export default function ProductsPage() {
                     </ul>
                     )}
 
-                    <div className={`flex items-center justify-between pt-5 border-t line-rule ${isSwag(item) ? "mt-auto" : ""}`}>
-                      <span className="inline-flex items-center justify-center px-5 h-8 rounded-full bg-surface border line-rule text-xs uppercase tracking-widest font-bold group-hover:bg-[#02d683] group-hover:border-[#02d683] group-hover:text-ink transition-colors">
-                        View product
-                      </span>
+                    <div className={`flex items-center justify-between gap-3 pt-5 border-t line-rule ${isSwag(item) ? "mt-auto" : ""}`}>
+                      {Number(item.price) > 0 ? (
+                        <p className="min-w-0 flex flex-wrap items-baseline gap-x-1.5">
+                          <span className="font-display font-extrabold text-xl">{money(Number(item.price))}</span>
+                          <span className="font-body text-xs text-muted">CAD</span>
+                          {off > 0 && (
+                            <span className="font-body text-xs text-muted line-through">
+                              {money(Number(item.compareAtPrice))}
+                            </span>
+                          )}
+                        </p>
+                      ) : (
+                        <span className="font-display font-bold text-base text-muted">Price on request</span>
+                      )}
                       <span className="w-8 h-8 rounded-full bg-surface border line-rule flex items-center justify-center group-hover:bg-[#02d683] group-hover:border-[#02d683] group-hover:text-ink transition-colors">
                         <svg
                           className="w-4 h-4"
@@ -275,7 +349,32 @@ export default function ProductsPage() {
                     </div>
                   </div>
                 </Link>
-              ))
+                {/* add to cart, on the picture at the bottom right (outside the link, so it doesn't open the page) */}
+                {buy && (
+                  <div className="pointer-events-none absolute inset-x-0 top-0 aspect-square">
+                    <button
+                      type="button"
+                      onClick={() => quickAdd(item)}
+                      aria-label={count > 0 ? `${item.productName} is in your cart (${count}). Add one more` : `Add ${item.productName} to cart`}
+                      title={count > 0 ? `In your cart (${count}). Click to add one more` : "Add to cart"}
+                      className={`pointer-events-auto absolute bottom-3 right-3 h-11 w-11 rounded-full border flex items-center justify-center shadow-lg shadow-black/10 backdrop-blur transition-all hover:scale-105 ${
+                        count > 0
+                          ? "bg-[#02d683] text-ink border-[#02d683]"
+                          : "bg-white/90 text-ink border-black/5 hover:bg-[#02d683]"
+                      }`}
+                    >
+                      <ShoppingCart className="h-4 w-4" />
+                      {count > 0 && (
+                        <span className="absolute -top-1 -right-1 h-[18px] min-w-[18px] px-1 rounded-full bg-ink text-sand font-body text-[10px] font-bold flex items-center justify-center">
+                          {count}
+                        </span>
+                      )}
+                    </button>
+                  </div>
+                )}
+                </div>
+                );
+              })
             ) : (
               <div className="col-span-full py-20 text-center">
                 <h3 className="font-display text-2xl mb-2">

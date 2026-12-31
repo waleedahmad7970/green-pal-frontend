@@ -61,7 +61,7 @@ export default function Footer() {
                 <a href="/#for-venues" className="hover:text-sand transition-colors">
                   For Venues
                 </a>
-                <a href="/contact" className="hover:text-sand transition-colors">
+                <a href="/#faq" className="hover:text-sand transition-colors">
                   FAQ
                 </a>
               </nav>
@@ -73,18 +73,15 @@ export default function Footer() {
                 Legal
               </h4>
               <nav className="flex flex-col gap-3 text-sm font-body text-sand/55">
-                <a href="#" className="hover:text-sand transition-colors">
+                <a href="/privacy-policy" className="hover:text-sand transition-colors">
                   Privacy Policy
                 </a>
-                <a href="#" className="hover:text-sand transition-colors">
+                <a href="/terms-of-use" className="hover:text-sand transition-colors">
                   Terms of Use
                 </a>
                 {/* <a href="#" className="hover:text-sand transition-colors">
                   Blueprint Purchase Terms
                 </a> */}
-                <a href="#" className="hover:text-sand transition-colors">
-                  Digital Product Policy
-                </a>
                 <a href="/refund-ev-policy" className="hover:text-sand transition-colors">
                   Refund EV Policy
                 </a>

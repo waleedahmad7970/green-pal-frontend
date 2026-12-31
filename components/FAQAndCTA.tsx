@@ -29,7 +29,7 @@ export default function FAQ() {
   };
 
   return (
-    <section className="bg-surface transition-colors duration-300">
+    <section id="faq" className="bg-surface transition-colors duration-300 scroll-mt-24">
       <div className="py-10 md:py-20 border-t line-rule transition-colors duration-300">
         <div className="container-edit max-w-4xl mx-auto">
           <div className="mb-12 md:mb-16">

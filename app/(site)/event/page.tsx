@@ -6,6 +6,9 @@ import { gsap } from "gsap";
 import LiveVenues from "@/components/LiveVenues";
 import { fetchProducts, Product } from "@/lib/site/services/productService";
 
+/** "Trusted by" names: placeholders until they are confirmed as real clients */
+const SHOW_TRUSTED_BY = false;
+
 const stationTabs = [
     {
         id: "mega",
@@ -115,7 +118,9 @@ export default function EventsPage() {
                 </div>
             </section>
 
-            {/* 2. TRUSTED PARTNERS / FESTIVALS BAR */}
+            {/* 2. TRUSTED PARTNERS / FESTIVALS BAR: hidden until the names are confirmed as real clients
+                (set SHOW_TRUSTED_BY to true at the top of this file to show it again) */}
+            {SHOW_TRUSTED_BY && (
             <section className="py-10 border-b line-rule transition-colors duration-300 bg-card/30">
                 <div className="container-edit max-w-6xl mx-auto px-4 text-center">
                     <p className="font-body text-xs font-semibold uppercase tracking-widest text-muted mb-6">
@@ -130,6 +135,7 @@ export default function EventsPage() {
                     </div>
                 </div>
             </section>
+            )}
 
             {/* 3. INTERACTIVE STATION CONFIGURATION TABS (Replaces basic slider) */}
             <section className="py-24 md:py-32 border-b line-rule transition-colors duration-300">
@@ -211,10 +217,10 @@ export default function EventsPage() {
                                     </div>
                                 )}
                                 <div className="relative z-10 p-6 md:p-8">
-                                    <h4 className={`font-display font-bold text-xl mb-2 ${activeProduct?.image ? "text-white" : ""}`}>
+                                    <h4 className={`font-display font-bold text-xl mb-2 ${activeProduct?.image ? "text-white" : "text-ink"}`}>
                                         {stationTabs[activeTab].label}
                                     </h4>
-                                    <p className={`font-body text-xs max-w-xs mx-auto ${activeProduct?.image ? "text-white/80" : "text-muted"}`}>
+                                    <p className={`font-body text-xs max-w-xs mx-auto ${activeProduct?.image ? "text-white/80" : "text-ink/60"}`}>
                                         Fully integrated with real-time cloud analytics, automated billing, and secure locking bays.
                                     </p>
                                 </div>
@@ -313,7 +319,7 @@ export default function EventsPage() {
                     <div className="border line-rule rounded-3xl bg-card overflow-hidden transition-colors duration-300 p-4 md:p-8 flex justify-center items-center shadow-2xl mb-8">
                         <div
                             className="calendly-inline-widget w-full"
-                            data-url="https://calendly.com/thegreenpal-info/30min"
+                            data-url="https://calendly.com/thegreenpal-info/discovery-meeting"
                             style={{ minWidth: "320px", height: "700px" }}
                         />
                     </div>
