@@ -55,7 +55,7 @@ export default function HowItWorks() {
 
           {/* Header */}
           <div className="relative px-6 pt-12 pb-10 md:px-12 md:pt-16 md:pb-14 text-center">
-            <h2 className="font-display font-extrabold text-4xl sm:text-5xl md:text-6xl tracking-tight text-ink leading-[1.04] mb-3">
+            <h2 className="font-display font-extrabold text-4xl sm:text-5xl md:text-6xl tracking-tight text-ink dark:text-sand leading-[1.04] mb-3">
               How It Works
             </h2>
             <p className="font-body text-lg md:text-xl text-muted">
@@ -90,7 +90,7 @@ export default function HowItWorks() {
                 </div>
 
                 {/* Text */}
-                <h3 className="font-display font-extrabold text-lg md:text-3xl tracking-tight text-ink mb-2 md:mb-3">
+                <h3 className="font-display font-extrabold text-lg md:text-3xl tracking-tight text-ink dark:text-sand mb-2 md:mb-3">
                   {step.title}
                 </h3>
                 <p className="font-body text-xs md:text-base leading-relaxed text-muted">

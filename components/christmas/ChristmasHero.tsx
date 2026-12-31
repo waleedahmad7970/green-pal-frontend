@@ -168,7 +168,7 @@ export default function ChristmasHero() {
               Host a Greenpal Station
             </a>
             <Link
-              href="/products"
+              href="/products?category=swag"
               className="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-[#e23a4e] text-white font-body font-bold text-base transition-transform duration-300 hover:scale-105 shadow-[0_10px_20px_rgba(226,58,78,0.25)]"
             >
               <span aria-hidden="true">🎁</span> Shop Holiday Swag

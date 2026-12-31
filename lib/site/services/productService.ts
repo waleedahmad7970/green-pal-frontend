@@ -82,10 +82,16 @@ export function colorChoicesOf(p: { colors?: string[] | string }): string[] {
         .filter((c) => c && !seen.has(c.toLowerCase()) && !!seen.add(c.toLowerCase()));
 }
 
-/** Percent off when an old price higher than the price is set, else 0 */
+/** The colour used when the customer hasn't picked one: Black when offered, else the first colour, else "" */
+export function defaultColorOf(p: { colors?: string[] | string }): string {
+    const colors = colorChoicesOf(p);
+    return colors.find((c) => c.toLowerCase() === "black") || colors[0] || "";
+}
+
+/** Percent off when an old price higher than the price is set, else 0 (shown on every priced product) */
 export function discountOf(p: StoreFields): number {
     const old = Number(p.compareAtPrice) || 0;
-    return canBuyProduct(p) && old > priceOf(p) ? Math.round((1 - priceOf(p) / old) * 100) : 0;
+    return priceOf(p) > 0 && old > priceOf(p) ? Math.round((1 - priceOf(p) / old) * 100) : 0;
 }
 
 export async function fetchProducts() {

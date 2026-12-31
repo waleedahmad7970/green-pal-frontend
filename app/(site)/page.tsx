@@ -17,7 +17,7 @@ import DeployedLocations from "@/components/DeployedLocationsSection";
 import ChristmasSnow from "@/components/christmas/ChristmasSnow";
 import ChristmasHero from "@/components/christmas/ChristmasHero";
 import ChristmasOffer from "@/components/christmas/ChristmasOffer";
-import { SHOW_CHRISTMAS } from "@/lib/site/features";
+import { showChristmas } from "@/lib/site/features";
 
 export const metadata: Metadata = {
   // 'absolute' bypasses the root template so title doesn't become "... | Greenpal | Greenpal"
@@ -54,12 +54,16 @@ export const metadata: Metadata = {
   },
 };
 
+// Rebuild the home page every 10 minutes, so the Christmas content goes away on its own when the offer ends
+export const revalidate = 600;
+
 export default function Home() {
+  const christmas = showChristmas();
   return (
     <>
-      {SHOW_CHRISTMAS && <ChristmasSnow />}
-      {SHOW_CHRISTMAS ? <ChristmasHero /> : <Hero />}
-      {SHOW_CHRISTMAS && <ChristmasOffer />}
+      {christmas && <ChristmasSnow />}
+      {christmas ? <ChristmasHero /> : <Hero />}
+      {christmas && <ChristmasOffer />}
       <HowItWorks />
       <DeployedLocations />
       <MarqueeTicker />

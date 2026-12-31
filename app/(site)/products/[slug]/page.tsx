@@ -1,7 +1,7 @@
 "use client";
 
 import { Product } from "@/lib/admin/types";
-import { canBuyProduct, colorChoicesOf, discountOf, fetchProducts, installOfferOf } from "@/lib/site/services/productService";
+import { canBuyProduct, colorChoicesOf, defaultColorOf, discountOf, fetchProducts, installOfferOf } from "@/lib/site/services/productService";
 import Link from "next/link";
 import { notFound, useParams, useRouter, usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -163,7 +163,7 @@ export default function ProductDetailPage() {
   const withInstall = !!installOffer && (installOffer.required || addInstall);
   // Colours the customer picks from (buyable products); the first one is chosen until they pick another
   const colors = canBuy ? colorChoicesOf(product as any) : [];
-  const chosenColor = colors.find((c) => c === color) || colors[0] || "";
+  const chosenColor = colors.find((c) => c === color) || defaultColorOf({ colors });
   const rows = specRows(product);
   const keySpecs = rows
     .filter((r) => String(r.value).length <= 24 && !["--", "N/A", "—"].includes(String(r.value)))
@@ -374,6 +374,20 @@ export default function ProductDetailPage() {
                     <p className="font-body text-xs text-muted mt-0.5">{s.label}</p>
                   </div>
                 ))}
+              </div>
+            )}
+
+            {/* Price of an inquiry product (buyable products show it below, with the cart) */}
+            {!canBuy && price > 0 && (
+              <div className="mt-6 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                <span className="font-display font-extrabold text-3xl text-[rgb(var(--fg))]">{cad(price)}</span>
+                <span className="font-body text-sm text-muted">CAD · plus applicable tax</span>
+                {discount > 0 && (
+                  <span className="font-body text-sm">
+                    <span className="line-through text-muted">{cad(oldPrice)}</span>{" "}
+                    <span className="text-[#02a868] font-bold">-{discount}%</span>
+                  </span>
+                )}
               </div>
             )}
 
@@ -690,7 +704,7 @@ export default function ProductDetailPage() {
                     {o.category && <span className="block font-body text-[11px] font-bold uppercase tracking-wider text-[#02a868]">{o.category}</span>}
                     <span className="block truncate font-display font-bold text-sm text-[rgb(var(--fg))]">{titleOf(o)}</span>
                     <span className="block font-body text-xs text-muted">
-                      {canBuyProduct(o) ? `${cad(Number(o.price))} CAD` : "Ask for price"}
+                      {Number(o.price) > 0 ? `${cad(Number(o.price))} CAD` : "Ask for price"}
                     </span>
                   </span>
                 </Link>

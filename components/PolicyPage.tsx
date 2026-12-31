@@ -1,4 +1,6 @@
-// Shared layout for the EV policy pages (refund and return).
+// Shared layout for the policy pages (privacy, terms, refund and return).
+
+import { Fragment } from "react";
 
 export const POLICY_EMAIL = "info@thegreenpal.ca";
 
@@ -53,5 +55,36 @@ export function PolicyEmail() {
     <a href={`mailto:${POLICY_EMAIL}`} className="font-semibold text-signal-dim hover:underline">
       {POLICY_EMAIL}
     </a>
+  );
+}
+
+// A block is a paragraph (string), a sub-heading, or a bullet list.
+export type PolicyBlock = string | { sub: string } | { list: string[] };
+export type PolicySectionData = { title: string; blocks: PolicyBlock[] };
+
+// Shows the contact email inside a sentence as a link.
+function PolicyText({ text }: { text: string }) {
+  const parts = text.split(POLICY_EMAIL);
+  return (
+    <>
+      {parts.map((part, i) => (
+        <Fragment key={i}>
+          {part}
+          {i < parts.length - 1 && <PolicyEmail />}
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
+export function PolicyBlocks({ blocks }: { blocks: PolicyBlock[] }) {
+  return (
+    <>
+      {blocks.map((b, i) => {
+        if (typeof b === "string") return <p key={i}><PolicyText text={b} /></p>;
+        if ("sub" in b) return <PolicySub key={i} title={b.sub} />;
+        return <PolicyList key={i} items={b.list.map((item, j) => <PolicyText key={j} text={item} />)} />;
+      })}
+    </>
   );
 }

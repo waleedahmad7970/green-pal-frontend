@@ -1,7 +1,7 @@
 import { PageHeader } from "@/components/admin/ui";
 import SettingsWithHistory from "@/components/admin/SettingsWithHistory";
 
-// Admin > Settings (Super Admins): Tax & fee settings, with the History of changes on the right
+// Admin > Settings (Super Admins, and Admins given the Settings section): Tax & fee settings, with the History of changes on the right
 export default function AdminSettingsPage() {
   return (
     <div>

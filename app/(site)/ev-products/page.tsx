@@ -18,6 +18,7 @@ import {
 import {
   canBuyProduct,
   colorChoicesOf,
+  defaultColorOf,
   discountOf,
   fetchProducts,
   installOfferOf,
@@ -158,7 +159,10 @@ export default function EvProductsPage() {
 
   useEffect(() => {
     if (!urlReady) return;
-    const q = new URLSearchParams();
+    // Start from the current address so tags this page does not own (utm_*, fbclid,
+    // gclid...) stay in place for ad tracking; only the filter keys are rewritten.
+    const q = new URLSearchParams(window.location.search);
+    for (const key of ["q", "cat", "f", "install", "sort"]) q.delete(key);
     if (search.trim()) q.set("q", search.trim());
     if (category) q.set("cat", category);
     for (const [g, values] of Object.entries(selected))
@@ -365,15 +369,8 @@ export default function EvProductsPage() {
     setDetail(p);
   };
 
-  // Products with more than one colour are added from the details page, where the colour is picked
-  const mustPickColor = (p: EvProduct) => {
-    if (colorChoicesOf(p).length < 2) return false;
-    toast("Choose a colour first");
-    router.push(`/products/${encodeURIComponent(p.model.toLowerCase())}`);
-    return true;
-  };
-
-  // Put the product in the cart (with its installation offer, if any, and its only colour)
+  // Put the product in the cart (with its installation offer, if any, in the default colour:
+  // Black when offered; the customer can change the colour in the cart)
   const addLine = (p: EvProduct, quantity: number, wantInstall: boolean) => {
     const offer = installOfferOf(p);
     const colors = colorChoicesOf(p);
@@ -386,7 +383,7 @@ export default function EvProductsPage() {
         price: priceOf(p),
         installation: offer,
         withInstallation: !!offer && (offer.required || wantInstall),
-        color: colors[0] || "",
+        color: defaultColorOf(p),
         colors,
       },
       quantity,
@@ -394,16 +391,15 @@ export default function EvProductsPage() {
   };
 
   const quickAdd = (p: EvProduct, quantity = 1, wantInstall = false) => {
-    if (mustPickColor(p)) return;
     addLine(p, quantity, wantInstall);
-    toast.success(`${p.productName} added to cart`);
+    const colors = colorChoicesOf(p);
+    toast.success(`${p.productName}${colors.length > 1 ? ` (${defaultColorOf(p)})` : ""} added to cart`);
   };
 
   // Buy now: put exactly the chosen quantity of this product in the cart, then go to checkout.
   // (Anything already in the cart is paid for together; the checkout page asks for a login if needed.)
   const buyNow = (p: EvProduct, quantity: number, wantInstall: boolean) => {
-    if (mustPickColor(p)) return;
-    const key = lineKey({ productId: p._id as string, color: colorChoicesOf(p)[0] || "" });
+    const key = lineKey({ productId: p._id as string, color: defaultColorOf(p) });
     if (cartItems.some((i) => lineKey(i) === key)) {
       setCartQuantity(key, quantity);
       if (hasInstall(p)) setCartInstallation(key, !!p.installation?.required || wantInstall);
@@ -831,7 +827,7 @@ export default function EvProductsPage() {
                         )}
 
                         <div className="mt-auto pt-3 sm:pt-5">
-                          {canBuy(p) ? (
+                          {priceOf(p) > 0 ? (
                             <p className="flex flex-wrap items-baseline gap-x-2">
                               <span className="font-display font-extrabold text-xl">
                                 {money(priceOf(p))}

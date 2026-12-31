@@ -53,7 +53,10 @@ function ReplyLink({ link, onNavigate }: { link: ChatLink; onNavigate: () => voi
 }
 
 export default function ChatBot() {
-  const isAdmin = usePathname()?.startsWith("/admin");
+  const pathname = usePathname() || "";
+  const isAdmin = pathname.startsWith("/admin");
+  // On phones the button would cover the payment notes and buttons of the cart, checkout and pay pages
+  const moneyPage = /^\/(cart|checkout|pay)(\/|$)/.test(pathname);
   const reduceMotion = useReducedMotion();
   const [open, setOpen] = useState(false);
   const [hint, setHint] = useState(false);
@@ -283,7 +286,7 @@ export default function ChatBot() {
         )}
       </AnimatePresence>
 
-      <div className="fixed bottom-6 right-4 z-[900] flex items-center gap-3 sm:right-6">
+      <div className={`fixed bottom-6 right-4 z-[900] flex items-center gap-3 sm:right-6 ${moneyPage && !open ? "max-sm:hidden" : ""}`}>
         <AnimatePresence>
           {hint && !open && (
             <motion.div

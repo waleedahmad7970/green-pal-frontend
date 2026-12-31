@@ -37,6 +37,7 @@ export const SECTIONS: Section[] = [
   { key: "reports", label: "Reports", href: "/admin/reports", hint: "Sales numbers and reports" },
   { key: "users", label: "Users", href: "/admin/admins", hint: "See the list of customers and admins" },
   { key: "failedEmails", label: "Failed Emails", href: "/admin/failed-emails", hint: "Retry or delete emails that failed" },
+  { key: "settings", label: "Settings", href: "/admin/settings", hint: "Tax & fee settings and their history" },
 ];
 
 /** What an Admin starts with until a Super Admin gives more (same as the backend) */
@@ -74,7 +75,7 @@ export function canOpen(u: AdminAccount | null | undefined, pathname: string): b
   const path = pathname.replace(/\/+$/, "") || "/admin";
   if (path === "/admin") return true; // dashboard: every admin
   const section = sectionForPath(path);
-  if (!section) return isSuperAdmin(u); // pages that are not a section (e.g. settings)
+  if (!section) return isSuperAdmin(u); // pages that are not a section
   if (section.hidden) return isSuperAdmin(u);
   return can(u, section.key);
 }
